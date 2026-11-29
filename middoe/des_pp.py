@@ -1295,11 +1295,11 @@ def _optimiser(
 
     constraint_index_list = []
     for i, name in enumerate(tv_iphi_vars):
-        const = tv_iphi_const[i]
-        if const != 'rel':
-            idxs = index_dict['swps'][name + 'l']
-            for j in range(len(idxs) - 1):
-                constraint_index_list.append(('lvl', i, idxs[j], idxs[j + 1]))
+        # every profile keeps consecutive levels at least 'offl' apart: rising ('inc'), falling
+        # ('dec') or either way ('rel')
+        idxs = index_dict['swps'][name + 'l']
+        for j in range(len(idxs) - 1):
+            constraint_index_list.append(('lvl', i, idxs[j], idxs[j + 1]))
 
     for i, name in enumerate(tv_iphi_vars):
         idxs = index_dict['swps'][name + 't']
@@ -1357,7 +1357,12 @@ def _optimiser(
                 if kind == 'lvl':
                     offs = tv_iphi_offsetl[i]
                     const = tv_iphi_const[i]
-                    diff = x[i2]-x[i1] if const == 'inc' else x[i1]-x[i2]
+                    if const == 'inc':
+                        diff = x[i2] - x[i1]
+                    elif const == 'dec':
+                        diff = x[i1] - x[i2]
+                    else:                                  # 'rel': a change of at least offl, up or down
+                        diff = abs(x[i2] - x[i1])
                     g.append(offs - diff)
                 elif kind == 't':
                     offs = tv_iphi_offsett[i]
