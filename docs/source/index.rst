@@ -36,13 +36,13 @@ MIDDoE
 
 |pypi| |pyver| |license|
 
-.. |pypi| image:: https://img.shields.io/pypi/v/middoe.svg
+.. |pypi| image:: https://img.shields.io/pypi/v/middoe?label=PyPI&cacheSeconds=3600
    :target: https://pypi.org/project/middoe/
    :alt: PyPI version
-.. |pyver| image:: https://img.shields.io/pypi/pyversions/middoe.svg
+.. |pyver| image:: https://img.shields.io/pypi/pyversions/middoe?label=Python&cacheSeconds=3600
    :target: https://pypi.org/project/middoe/
    :alt: Python versions
-.. |license| image:: https://img.shields.io/github/license/zuhairblr/middoe.svg
+.. |license| image:: https://img.shields.io/github/license/zuhairblr/middoe?cacheSeconds=3600
    :target: https://github.com/zuhairblr/middoe/blob/main/LICENSE
    :alt: License
 
