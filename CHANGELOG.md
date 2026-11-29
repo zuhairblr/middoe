@@ -4,9 +4,10 @@ The full, formatted changelog is in the documentation:
 https://middoe.readthedocs.io/en/latest/changelog.html
 
 
-## 0.3.0
+## 0.3.1
 
 Newer Python and libraries, two fixes to the experiment design, faster simulations.
+(0.3.0 was tagged but never published; 0.3.1 is the same release.)
 
 - Python 3.10 to 3.15 (was 3.9 to 3.13), with current numpy, scipy, pandas (including pandas 3)
   and matplotlib. All tutorials were run on Python 3.12, 3.14 and 3.15.
