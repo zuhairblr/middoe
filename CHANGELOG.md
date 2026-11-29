@@ -4,6 +4,14 @@ The full, formatted changelog is in the documentation:
 https://middoe.readthedocs.io/en/latest/changelog.html
 
 
+## 0.2.3
+
+Tutorials only; the code is unchanged.
+
+- The sensitivity tutorials read the Sobol indices while the outputs still vary between runs (1 h
+  and 2 h). At the end of the batch the outputs barely vary, and the estimates fell outside [0, 1].
+  The notebooks now explain why an index below 0 or above 1 is never real.
+
 ## 0.2.2
 
 Tutorials and documentation only; the code is unchanged.
