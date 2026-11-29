@@ -993,3 +993,59 @@ def _sampling_gaps(tv_ophi_offsett, tf, t_r):
     nodes = int(round(tf / t_r)) + 1
     step = 1.0 / (nodes - 1) if nodes > 1 else 1.0
     return [max(float(o), step) for o in tv_ophi_offsett]
+
+
+def _feasible_start(lower, upper, index_dict, tv_iphi_vars, tv_iphi_const, tv_ophi_vars,
+                    tv_ophi_sampling, tv_ophi_forcedsamples):
+    r"""
+    One design vector that meets the design constraints, used to seed the optimiser.
+
+    - levels: rising ('inc'), falling ('dec') or alternating between the bounds ('rel'), so
+      consecutive levels differ by as much as the bounds allow;
+    - switching times: evenly spread over the allowed window;
+    - free sampling times: evenly spread, with the point nearest to each forced sample left out.
+
+    A random start rarely meets every gap constraint at once when there are many samples or
+    levels; with this design in the initial sample the search starts from a feasible point.
+    """
+    lower = np.asarray(lower, float)
+    upper = np.asarray(upper, float)
+    x = (lower + upper) / 2.0
+    for i, name in enumerate(tv_iphi_vars):
+        idxs = index_dict['swps'][name + 'l']
+        if idxs:
+            lo, hi, n = lower[idxs[0]], upper[idxs[0]], len(idxs)
+            if tv_iphi_const[i] == 'inc':
+                x[idxs] = np.linspace(lo, hi, n)
+            elif tv_iphi_const[i] == 'dec':
+                x[idxs] = np.linspace(hi, lo, n)
+            else:
+                x[idxs] = np.where(np.arange(n) % 2 == 0, lo, hi)
+        idxs = index_dict['swps'][name + 't']
+        if idxs:
+            lo, hi, n = lower[idxs[0]], upper[idxs[0]], len(idxs)
+            x[idxs] = lo + (hi - lo) * np.arange(1, n + 1) / (n + 1)
+    groups = {}
+    for var in tv_ophi_vars:
+        groups.setdefault(tv_ophi_sampling[var], []).append(var)
+    for members in groups.values():
+        idxs = index_dict['st'].get(members[0], [])
+        if not idxs:
+            continue
+        lo, hi = lower[idxs[0]], upper[idxs[0]]
+        forced = list(tv_ophi_forcedsamples.get(members[0], []))
+        cand = list(np.linspace(lo, hi, len(idxs) + len(forced)))
+        for f in forced:
+            if len(cand) > len(idxs):
+                cand.pop(int(np.argmin([abs(c - f) for c in cand])))
+        x[idxs] = cand[:len(idxs)]
+    return np.clip(x, lower, upper)
+
+
+def _initial_sample(lower, upper, x_start, n):
+    r"""``n`` starting points: ``x_start`` plus ``n - 1`` Latin-hypercube points within the bounds."""
+    from scipy.stats import qmc
+    lower = np.asarray(lower, float)
+    upper = np.asarray(upper, float)
+    rest = lower + qmc.LatinHypercube(d=len(lower)).random(max(int(n) - 1, 1)) * (upper - lower)
+    return np.vstack([np.asarray(x_start, float)[None, :], rest])

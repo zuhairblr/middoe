@@ -1,6 +1,6 @@
 # MIDDoE
 
-> MIDDoE (Model Identification, Discrimination and Design of Experiments) is an open-source Python package (`pip install middoe`, MIT licence) for model-based design of experiments (MBDoE), parameter estimation, uncertainty analysis and model discrimination for dynamic models, typically ODE kinetic models of chemical, biological, pharmaceutical and mineral processes. A study is described in a few plain Python dictionaries and run with one function per step.
+> MIDDoE (Model Identification, Discrimination and Design of Experiments) is an open-source Python package (`pip install middoe`, Python 3.10 to 3.15, MIT licence) for model-based design of experiments (MBDoE), parameter estimation, uncertainty analysis and model discrimination for dynamic models, typically ODE kinetic models of chemical, biological, pharmaceutical and mineral processes. A study is described in a few plain Python dictionaries and run with one function per step.
 
 Use MIDDoE to:
 

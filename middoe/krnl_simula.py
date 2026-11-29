@@ -326,6 +326,39 @@ import time
 import random
 import inspect
 import importlib.util
+import os
+
+
+# solve_model of each external model file, loaded once and reused while the file is unchanged
+# (path -> ((path, mtime, size), solve_model)). Loading the file for every simulation cost
+# more than the simulation itself for small models.
+_SOLVE_MODEL_CACHE = {}
+
+
+def _load_solve_model(script_path, model_name):
+    r"""
+    Return ``solve_model`` from the external Python file ``script_path``.
+
+    The file is executed once and the function reused; it is loaded again when the file
+    changes (modification time or size), so an edited model is picked up in the same session.
+    Loading problems raise KeyError; a wrong signature raises SimulationError.
+    """
+    try:
+        path = os.path.abspath(script_path)
+        st = os.stat(path)
+        key = (path, st.st_mtime_ns, st.st_size)
+        hit = _SOLVE_MODEL_CACHE.get(path)
+        if hit is not None and hit[0] == key:
+            return hit[1]
+        spec = importlib.util.spec_from_file_location("external_model", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        func = getattr(module, 'solve_model')
+    except Exception as e:
+        raise KeyError(f"External model script for '{model_name}' could not be loaded. Error: {e}")
+    _check_solve_model_signature(func, model_name, script_path)
+    _SOLVE_MODEL_CACHE[path] = (key, func)
+    return func
 
 
 class SimulationError(RuntimeError):
@@ -632,15 +665,7 @@ def simula(t, swps, uphi, uphisc, uphitsc, utsc, utheta, uthetac, cvp, uphit, mo
 
     elif model_type == 'pys':
         # Load the external Python script
-        try:
-            script_path = models['src'][model_name]
-            spec = importlib.util.spec_from_file_location("external_model", script_path)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            model = getattr(module, 'solve_model')
-        except Exception as e:
-            raise KeyError(f"External model script for '{model_name}' could not be loaded. Error: {e}")
-        _check_solve_model_signature(model, model_name, models['src'][model_name])
+        model = _load_solve_model(models['src'][model_name], model_name)
 
     elif model_type == 'gpr':
         # gPROMS: solver_selector opens models['src'][model_name] (the .gPAS file) with
@@ -1098,14 +1123,7 @@ def solver_selector(model, t, y0, phi, phit, theta, models, model_name, system):
         # an exception raised by the user's model is re-raised as SimulationError with
         # the original exception chained (no print, no sleep, no silent {}).
         script_path = models['src'][model_name]
-        try:
-            spec = importlib.util.spec_from_file_location("external_model", script_path)
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-            external_solver_func = getattr(module, 'solve_model')
-        except Exception as e:
-            raise KeyError(f"External model script for '{model_name}' could not be loaded. Error: {e}")
-        _check_solve_model_signature(external_solver_func, model_name, script_path)
+        external_solver_func = _load_solve_model(script_path, model_name)
 
         try:
             external_result = external_solver_func(t, y0, phi, phit, theta)

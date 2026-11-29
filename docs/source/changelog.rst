@@ -1,6 +1,25 @@
 Changelog
 =========
 
+0.3.0
+-----
+
+Newer Python and libraries, two fixes to the experiment design, faster simulations.
+
+- Python 3.10 to 3.15 (was 3.9 to 3.13), with current numpy, scipy, pandas (including pandas 3)
+  and matplotlib. All tutorials were run on Python 3.12, 3.14 and 3.15.
+- Requirements: numpy >= 2.0, scipy >= 1.13, pandas >= 2.2, matplotlib >= 3.9, without upper
+  limits. ``pendulum`` and ``numdifftools`` are no longer installed; MIDDoE never imported them.
+- Design (``mbdoe_pp``, ``mbdoe_md``): with ``const='rel'`` consecutive levels of a profile now
+  differ by at least ``offl``, as the paper describes (S5.3, Table S4). Before, ``offl`` only
+  applied to ``'inc'`` and ``'dec'`` profiles, so designs with relaxed profiles can differ from 0.2.x.
+- Design: every search also starts from one design that meets the constraints (levels across the
+  bounds, switching and sampling times evenly spread), next to the random starting points. Tight
+  sampling or level constraints no longer end in "no feasible design".
+- Faster simulations: a model file (``krt: 'pys'``) is loaded once and reused while it is
+  unchanged, instead of being read and executed again for every simulation. An edited file is still
+  reloaded.
+
 0.2.3
 -----
 

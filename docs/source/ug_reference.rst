@@ -230,10 +230,10 @@ The **system** dictionary is a central hub for all MIDDoE operations. It specifi
                                        # 'LPF' = linear piecewise (ramps)
                                        # 'no_CVP' = constant input
                'const': 'inc',         # Constraint on signal shape:
-                                       # 'rel' = no constraint (relaxed)
+                                       # 'rel' = up or down (relaxed)
                                        # 'inc' = monotonically increasing
                                        # 'dec' = monotonically decreasing
-               'offl': 0.01,           # Min level change between steps (absolute, same units as min/max: 0.01 K)
+               'offl': 0.01,           # Min level change between steps, for every const (absolute, same units as min/max: 0.01 K)
                'offt': 0.3             # Min time between switches (absolute, same units as t_s: 0.3)
            },
        },

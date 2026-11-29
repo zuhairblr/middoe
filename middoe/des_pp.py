@@ -25,6 +25,7 @@ from pymoo.optimize import minimize as pymoo_minimize
 from pymoo.algorithms.soo.nonconvex.de import DE
 from pymoo.algorithms.soo.nonconvex.pattern import PatternSearch
 from pymoo.operators.sampling.lhs import LHS
+from middoe.des_utils import _feasible_start, _initial_sample
 
 logger = logging.getLogger(__name__)
 
@@ -1389,12 +1390,19 @@ def _optimiser(
 
     callback = _callback(metrics_history)
 
+    # Seed every search with one design that meets the constraints (plus random points), so the
+    # optimiser starts from a feasible design even when the gap constraints are tight.
+    x_start = _feasible_start(lower, upper, index_dict, tv_iphi_vars, tv_iphi_const, tv_ophi_vars,
+                              tv_ophi_sampling, tv_ophi_forcedsamples)
+    start_ps = _initial_sample(lower, upper, x_start, 20)
+    start_de = _initial_sample(lower, upper, x_start, population_size)
+
     if optmethod == 'PS':
-        algorithm = PatternSearch()
+        algorithm = PatternSearch(sampling=start_ps)
         res_refine = pymoo_minimize(problem, algorithm, termination=('n_gen', maxpp), callback=callback, verbose=True,
                                     constraint_tolerance=tolpp)
     elif optmethod == 'DE':
-        algorithm = DE(pop_size=population_size, sampling=LHS(), variant='DE/rand/1/bin', CR=0.7)
+        algorithm = DE(pop_size=population_size, sampling=start_de, variant='DE/rand/1/bin', CR=0.7)
         res_refine = pymoo_minimize(problem, algorithm,
                                    termination=('n_gen', maxpp),
                                    callback=callback,
@@ -1402,7 +1410,7 @@ def _optimiser(
                                    constraint_tolerance=tolpp,
                                    save_history=True)
     elif optmethod == 'DEPS':
-        algorithm_de = DE(pop_size=population_size, sampling=LHS(), variant='DE/rand/1/bin', CR=0.9)
+        algorithm_de = DE(pop_size=population_size, sampling=start_de, variant='DE/rand/1/bin', CR=0.9)
         metrics_history_de = []
         callback_de = _callback(metrics_history_de)
         res_de = pymoo_minimize(problem, algorithm_de,
