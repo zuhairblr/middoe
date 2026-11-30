@@ -36,9 +36,6 @@ MIDDoE
 
 |pypi| |pyver| |license|
 
-.. |pypi| image:: https://img.shields.io/pypi/v/middoe?label=PyPI&cacheSeconds=3600
-   :target: https://pypi.org/project/middoe/
-   :alt: PyPI version
 .. |pyver| image:: https://img.shields.io/pypi/pyversions/middoe?label=Python&cacheSeconds=3600
    :target: https://pypi.org/project/middoe/
    :alt: Python versions

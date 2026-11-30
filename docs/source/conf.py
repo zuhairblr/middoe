@@ -8,13 +8,35 @@ sys.path.insert(0, os.path.abspath('../..'))
 project = 'MIDDoE'
 copyright = '2025, Zuhair Tabrizi, CAPE-Lab University of Padova'
 author = 'Zuhair Tabrizi, Elena Barbera, Wilson Ricardo Leal Da Silva, Fabrizio Bezzo'
-# Shown version = the installed package version (pyproject.toml), so the docs never claim another one.
-try:
-    from importlib.metadata import version as _pkg_version
-    release = _pkg_version('middoe')
-except Exception:
-    release = ''
+# Shown version = the version in pyproject.toml (the one being released), so the docs never claim
+# another one; the installed package's metadata is the fallback.
+def _project_version():
+    import re
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pyproject.toml'),
+                  encoding='utf-8') as f:
+            m = re.search(r'^version\s*=\s*"([^"]+)"', f.read(), re.M)
+        if m:
+            return m.group(1)
+    except OSError:
+        pass
+    try:
+        from importlib.metadata import version as _pkg_version
+        return _pkg_version('middoe')
+    except Exception:
+        return ''
+
+
+release = _project_version()
 version = release
+
+# Version badge on the front page, written from the version above: a badge that asks PyPI is
+# cached by the badge service for hours and shows the previous release after a new one.
+rst_epilog = f"""
+.. |pypi| image:: https://img.shields.io/badge/PyPI-v{release}-blue
+   :target: https://pypi.org/project/middoe/
+   :alt: PyPI version {release}
+"""
 
 # -- General configuration ---------------------------------------------------
 extensions = [
