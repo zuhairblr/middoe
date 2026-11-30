@@ -234,7 +234,9 @@ The **system** dictionary is a central hub for all MIDDoE operations. It specifi
                                        # 'inc' = monotonically increasing
                                        # 'dec' = monotonically decreasing
                'offl': 0.01,           # Min level change between steps, for every const (absolute, same units as min/max: 0.01 K)
-               'offt': 0.3             # Min time between switches (absolute, same units as t_s: 0.3)
+               'offt': 0.3             # Min time between switches, and from the start of the run to the
+                                       # first switch and from the last switch to the end (absolute, same
+                                       # units as t_s; rounded up to whole t_r steps)
            },
        },
 
@@ -247,7 +249,8 @@ The **system** dictionary is a central hub for all MIDDoE operations. It specifi
                'meas': True,           # Measurable? (True) or virtual output (False)
                'sp': 17,               # Sampling points per batch (including the forced ones in samp_f)
                'unc': 0.005,           # Measurement std dev (absolute if errt='abs', relative if 'rel')
-               'offt': 0.3,            # Min interval between sampling times (absolute, same units as t_s)
+               'offt': 0.3,            # Min interval between sampling times, and to forced samples
+                                       # (absolute, same units as t_s; at least t_r)
                'samp_s': 1,            # Sampling group id (integer): outputs with the same id share sampling times
                'samp_f': [0, 16]       # Forced sampling times: always sample at t=0 and t=16
            },
@@ -449,9 +452,9 @@ The **des_opt** dictionary is a settings dictionary to conduct MBDoE-MD and MBDo
        'itr': {
            'pps': 100,     # Population size of 'DE' (not used by 'PS')
            'maxmd': 5,     # Max generations/iterations for MD ('DEPS': DE maxmd//2, then PS maxmd)
-           'tolmd': 1,     # Required, but currently without effect (see notes)
+           'tolmd': 1,     # Required, kept for compatibility; no effect (see notes)
            'maxpp': 100,   # Max generations/iterations for PP (as maxmd)
-           'tolpp': 1      # Required, but currently without effect (see notes)
+           'tolpp': 1      # Required, kept for compatibility; no effect (see notes)
        },
 
        'plt': True     # Plot the designed experiment (des_opt['plt'])
@@ -462,9 +465,16 @@ Notes on ``des_opt``:
 - **Option aliases.** For backward compatibility with the MIDDoE paper and older scripts, ``meth`` also accepts ``'L'`` (→ ``'PS'``), ``'G'`` (→ ``'DE'``) and ``'GL'`` (→ ``'DEPS'``).
 - **Priors.** ``priors`` defaults to ``False``, which matches eq. 4 of the paper (prior term neglected). ``models['V_matrix']`` is stored by ``uncert()`` in physical parameter units; with ``priors=True`` it is converted internally to the normalised (θ/θc) units of the design FIM before it is inverted and added. If no ``V_matrix`` is available, no prior is added. The code used for the MIDDoE paper always added this prior; set ``priors=True`` to reproduce those designs.
 - **Measurement error.** The design FIM and the BFF criterion use ``system['tvo'][y]['unc']`` interpreted according to ``system['errt']`` / ``system['tvo'][y]['errt']`` (see the ``system`` notes above).
-- **Iteration keys.** ``tolpp``/``tolmd`` are handed to pymoo as a constraint tolerance that pymoo
-  0.6 does not use, so they have no effect; the optimisers stop after ``maxpp``/``maxmd``
-  generations (or iterations of pattern search).
+- **Iteration keys.** The optimisers stop after ``maxpp``/``maxmd`` generations (or iterations of
+  pattern search). ``tolpp``/``tolmd`` are still required but have no effect: the search has no
+  constraints to handle (next note).
+- **Design constraints.** Every design the optimiser tries meets all design constraints: the input
+  bounds, ``offl`` between consecutive levels (rising for ``'inc'``, falling for ``'dec'``, either
+  way for ``'rel'``), ``offt`` between switches and at both ends of the run, and the minimum gap
+  between sampling times and to forced samples. Switching and sampling times lie on the
+  simulation grid (``t_r``). The optimiser searches a vector in [0, 1]\ :sup:`n` that is turned
+  into such a design (ordered times and monotone levels by stick-breaking), so no candidate is
+  rejected. Settings that cannot all be met stop with a message naming the input or output.
 - **Design space.** Every ``tvi``/``tii`` input needs ``min <= max`` and ``max > 0`` (the design
   works on values divided by ``max``).
 - **Plots.** Every core saves its design figure in ``./design/`` (one panel per output with the sampling points on the predicted curve, one per input with its switching times). With ``des_opt['plt'] = True`` the figure of the selected (best) core is also displayed once the design is finished.

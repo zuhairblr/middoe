@@ -937,49 +937,9 @@ def _prior_information(V, thetac, free_idx, rel_alpha=1e-8):
     d[d <= 0] = fallback if fallback > 0 else 1.0
     return np.linalg.inv(V_x + rel_alpha * np.diag(d))
 
-
 def _snap_to_grid(v, tlin):
     r"""Snap a normalised time to the nearest node of ``tlin`` (same rule as :func:`_slicer`)."""
     return float(tlin[np.argmin(np.abs(tlin - v))])
-
-
-def _sampling_constraint_list(tv_ophi_vars, index_dict, tv_ophi_sampling, tv_ophi_forcedsamples):
-    r"""
-    Constraint tuples for the sampling times.
-
-    - ``('st', i, j1, j2)``: consecutive free samples j1 < j2 of response i;
-    - ``('stf', i, j, f)``: free sample j of response i against forced sample time f
-      (normalised). The forced list is that of the first response of the sampling
-      group, as in :func:`_slicer`.
-    """
-    groups = {}
-    for var in tv_ophi_vars:
-        groups.setdefault(tv_ophi_sampling[var], []).append(var)
-    cons = []
-    for i, name in enumerate(tv_ophi_vars):
-        idxs = index_dict['st'][name]
-        for j in range(len(idxs) - 1):
-            cons.append(('st', i, idxs[j], idxs[j + 1]))
-        forced = tv_ophi_forcedsamples.get(groups[tv_ophi_sampling[name]][0], [])
-        for j in idxs:
-            for f in forced:
-                cons.append(('stf', i, j, float(f)))
-    return cons
-
-
-def _sampling_constraint_value(kind, x, i1, i2, gap, tlin):
-    r"""
-    Constraint value g (feasible when g <= 0) for an ``'st'`` or ``'stf'`` tuple.
-
-    Times are snapped to the grid first, so the minimum gap holds for the
-    sampling times that are actually used. ``gap`` is max(offt, t_r)/tf.
-    """
-    slack = 1e-9 * gap
-    if kind == 'st':
-        return gap - (_snap_to_grid(x[i2], tlin) - _snap_to_grid(x[i1], tlin)) - slack
-    if kind == 'stf':
-        return gap - abs(_snap_to_grid(x[i1], tlin) - i2) - slack
-    raise ValueError(f"unknown sampling constraint kind {kind!r}")
 
 
 def _sampling_gaps(tv_ophi_offsett, tf, t_r):
@@ -995,57 +955,270 @@ def _sampling_gaps(tv_ophi_offsett, tf, t_r):
     return [max(float(o), step) for o in tv_ophi_offsett]
 
 
-def _feasible_start(lower, upper, index_dict, tv_iphi_vars, tv_iphi_const, tv_ophi_vars,
-                    tv_ophi_sampling, tv_ophi_forcedsamples):
+# ----------------------------------------------------------------------------------------------
+# Design encoding
+# ----------------------------------------------------------------------------------------------
+# The optimiser searches a vector u in [0, 1]^n; _DesignEncoding.decode(u) turns it into the
+# design vector x read by _slicer (time-invariant inputs, input levels, switching times, free
+# sampling times, all normalised). Every x it returns meets every design constraint, so the
+# optimiser needs no constraint handling:
+#   - input levels stay within [min, max]; consecutive levels differ by at least offl, rising
+#     ('inc'), falling ('dec') or either way ('rel');
+#   - switching times lie on the simulation grid, at least offt apart, with at least offt
+#     between the start of the run and the first switch and between the last switch and the
+#     end (offt rounded up to whole grid steps);
+#   - sampling times lie on the grid, at least max(offt, t_r) apart, and at least that far from
+#     every forced sample.
+# Ordered times and monotone levels use stick-breaking: the free room (span minus the minimum
+# gaps) is split into one more part than there are points, each u_j taking a share of what is
+# left; with u uniform, the split is uniform over all possible splits.
+
+def _stick_shares(u):
+    r"""Cumulative shares (non-decreasing, in [0, 1]) of the free room for len(u) points."""
+    u = np.clip(np.asarray(u, float), 0.0, 1.0)
+    n = len(u)
+    rem, parts = 1.0, np.zeros(n)
+    for j in range(n):
+        take = rem * (1.0 - (1.0 - u[j]) ** (1.0 / (n - j)))
+        parts[j] = take
+        rem -= take
+    return np.clip(np.cumsum(parts), 0.0, 1.0)
+
+
+def _stick_grid(u, a, b, m):
+    r"""len(u) integers in [a, b], consecutive ones at least m apart (a, b, m integers)."""
+    n = len(u)
+    if n == 0:
+        return np.zeros(0, dtype=int)
+    room = (b - a) - (n - 1) * m
+    offs = np.floor(room * _stick_shares(u) + 0.5).astype(int)       # round half up
+    return a + m * np.arange(n) + np.clip(offs, 0, room)
+
+
+def _stick_levels(u, lo, hi, d):
+    r"""len(u) increasing levels in [lo, hi], consecutive ones at least d apart."""
+    n = len(u)
+    if n == 0:
+        return np.zeros(0)
+    room = max((hi - lo) - (n - 1) * d, 0.0)
+    return np.minimum(lo + d * np.arange(n) + room * _stick_shares(u), hi)
+
+
+def _pick(v, intervals):
+    r"""Point at fraction v of the total length of a union of closed intervals."""
+    intervals = [(a, b) for a, b in intervals if b >= a]
+    total = sum(b - a for a, b in intervals)
+    if total <= 0.0:
+        return intervals[0][0]
+    s = float(np.clip(v, 0.0, 1.0)) * total
+    for a, b in intervals:
+        if s <= b - a:
+            return a + s
+        s -= b - a
+    return intervals[-1][1]
+
+
+def _intersect(A, B):
+    out = []
+    for a1, b1 in A:
+        for a2, b2 in B:
+            lo, hi = max(a1, a2), min(b1, b2)
+            if hi >= lo:
+                out.append((lo, hi))
+    return out
+
+
+def _rel_levels(u, lo, hi, d):
     r"""
-    One design vector that meets the design constraints, used to seed the optimiser.
+    Levels in [lo, hi] with every step at least d, up or down ('rel').
 
-    - levels: rising ('inc'), falling ('dec') or alternating between the bounds ('rel'), so
-      consecutive levels differ by as much as the bounds allow;
-    - switching times: evenly spread over the allowed window;
-    - free sampling times: evenly spread, with the point nearest to each forced sample left out.
-
-    A random start rarely meets every gap constraint at once when there are many samples or
-    levels; with this design in the initial sample the search starts from a feasible point.
+    Each level is placed in the zone allowed by the previous one, [lo, p-d] U [p+d, hi]. When
+    hi - lo < 2d some levels would leave no room for the next one, so levels other than the last
+    are also kept in the set with room, [lo, hi-d] U [lo+d, hi].
     """
-    lower = np.asarray(lower, float)
-    upper = np.asarray(upper, float)
-    x = (lower + upper) / 2.0
-    for i, name in enumerate(tv_iphi_vars):
-        idxs = index_dict['swps'][name + 'l']
-        if idxs:
-            lo, hi, n = lower[idxs[0]], upper[idxs[0]], len(idxs)
-            if tv_iphi_const[i] == 'inc':
-                x[idxs] = np.linspace(lo, hi, n)
-            elif tv_iphi_const[i] == 'dec':
-                x[idxs] = np.linspace(hi, lo, n)
+    n = len(u)
+    if n == 0:
+        return np.zeros(0)
+    if n == 1:
+        return np.array([lo + float(np.clip(u[0], 0, 1)) * (hi - lo)])
+    room = [(lo, hi)] if hi - d >= lo + d else [(lo, hi - d), (lo + d, hi)]
+    out = [_pick(u[0], room)]
+    for j in range(1, n):
+        p = out[-1]
+        zone = [(lo, p - d), (p + d, hi)]
+        if j < n - 1:
+            zone = _intersect(zone, room)
+        out.append(_pick(u[j], zone))
+    return np.array(out)
+
+
+class _DesignEncoding:
+    r"""
+    Map u in [0, 1]^n to a design vector x that meets every design constraint (see above).
+
+    Raises ValueError when the constraints cannot all be met (too many levels, switches or
+    samples for the room available), naming the input or output concerned.
+    """
+
+    def __init__(self, n_x, index_dict, ti_iphi_vars, ti_iphi_min, ti_iphi_max,
+                 tv_iphi_vars, tv_iphi_min, tv_iphi_max, tv_iphi_const, tv_iphi_offsett,
+                 tv_iphi_offsetl, tv_ophi_vars, tv_ophi_offsett, tv_ophi_sampling,
+                 tv_ophi_forcedsamples, tf, ti, t_r):
+        import math
+        self.n = int(n_x)
+        nodes = int(round(tf / t_r)) + 1
+        self.step = 1.0 / (nodes - 1)
+        self.tlin = np.linspace(0, 1, nodes)
+        last = nodes - 1
+        lo_i = math.ceil((ti / tf) / self.step - 1e-9)                  # dead time t_d at both ends
+        hi_i = math.floor((1 - ti / tf) / self.step + 1e-9)
+
+        self.ti_parts = [(index_dict['ti'][name][0], mn / mx)
+                         for name, mn, mx in zip(ti_iphi_vars, ti_iphi_min, ti_iphi_max)]
+
+        self.levels, self.times = [], []
+        for i, name in enumerate(tv_iphi_vars):
+            idx = list(index_dict['swps'][name + 'l'])
+            lo, d, const = tv_iphi_min[i] / tv_iphi_max[i], float(tv_iphi_offsetl[i]), tv_iphi_const[i]
+            offl_abs = float(tv_iphi_offsetl[i]) * tv_iphi_max[i]
+            k = len(idx)
+            if k > 1 and const in ('inc', 'dec') and (1.0 - lo) - (k - 1) * d < -1e-12:
+                raise ValueError(
+                    f"Design input '{name}': {k} levels that {'rise' if const == 'inc' else 'fall'} by "
+                    f"at least offl={offl_abs:g} do not fit between min and max. "
+                    "Lower 'stps' or 'offl', or widen [min, max].")
+            if k > 1 and const == 'rel' and (1.0 - lo) < d - 1e-12:
+                raise ValueError(
+                    f"Design input '{name}': offl={offl_abs:g} is larger than max - min, so the level "
+                    "can never change. Lower 'offl' or widen [min, max].")
+            self.levels.append((idx, lo, d, const))
+
+            tidx = list(index_dict['swps'][name + 't'])
+            m = max(1, math.ceil(tv_iphi_offsett[i] / self.step - 1e-9))
+            a, b = max(lo_i, m), min(hi_i, last - m)
+            if tidx and (b - a) - (len(tidx) - 1) * m < 0:
+                raise ValueError(
+                    f"Design input '{name}': {len(tidx)} switching times at least "
+                    f"offt={tv_iphi_offsett[i] * tf:g} apart (and from the start and end of the run) "
+                    "do not fit in the batch time. Lower 'stps' or 'offt'.")
+            self.times.append((tidx, a, b, m))
+
+        gaps = _sampling_gaps(tv_ophi_offsett, tf, t_r)
+        groups = {}
+        for var in tv_ophi_vars:
+            groups.setdefault(tv_ophi_sampling[var], []).append(var)
+        self.samples = []
+        for members in groups.values():
+            sidx = list(index_dict['st'].get(members[0], []))
+            if not sidx:
+                continue
+            gap = max(gaps[tv_ophi_vars.index(v)] for v in members)
+            m = max(1, math.ceil(gap / self.step - 1e-9))
+            forced = [float(f) for f in tv_ophi_forcedsamples.get(members[0], [])]
+            allowed = np.array([k for k in range(lo_i, hi_i + 1)
+                                if all(abs(k * self.step - f) >= gap - 1e-12 for f in forced)], dtype=int)
+            if len(allowed) == 0 or (len(allowed) - 1) - (len(sidx) - 1) * m < 0:
+                raise ValueError(
+                    f"Design output(s) {members}: {len(sidx)} free sampling times at least "
+                    f"{gap * tf:g} apart (and that far from the forced samples) do not fit in the "
+                    "batch time. Lower 'sp' or 'offt', or remove forced samples.")
+            self.samples.append((sidx, allowed, m))
+
+    def decode(self, u):
+        u = np.asarray(u, float)
+        x = np.zeros(self.n)
+        for j, lo in self.ti_parts:
+            x[j] = lo + float(np.clip(u[j], 0, 1)) * (1.0 - lo)
+        for idx, lo, d, const in self.levels:
+            if not idx:
+                continue
+            if const == 'rel':
+                x[idx] = _rel_levels(u[idx], lo, 1.0, d)
             else:
-                x[idxs] = np.where(np.arange(n) % 2 == 0, lo, hi)
-        idxs = index_dict['swps'][name + 't']
-        if idxs:
-            lo, hi, n = lower[idxs[0]], upper[idxs[0]], len(idxs)
-            x[idxs] = lo + (hi - lo) * np.arange(1, n + 1) / (n + 1)
-    groups = {}
-    for var in tv_ophi_vars:
-        groups.setdefault(tv_ophi_sampling[var], []).append(var)
-    for members in groups.values():
-        idxs = index_dict['st'].get(members[0], [])
-        if not idxs:
-            continue
-        lo, hi = lower[idxs[0]], upper[idxs[0]]
-        forced = list(tv_ophi_forcedsamples.get(members[0], []))
-        cand = list(np.linspace(lo, hi, len(idxs) + len(forced)))
-        for f in forced:
-            if len(cand) > len(idxs):
-                cand.pop(int(np.argmin([abs(c - f) for c in cand])))
-        x[idxs] = cand[:len(idxs)]
-    return np.clip(x, lower, upper)
+                lv = _stick_levels(u[idx], lo, 1.0, d)
+                x[idx] = lv if const == 'inc' else lv[::-1]
+        for tidx, a, b, m in self.times:
+            if tidx:
+                x[tidx] = _stick_grid(u[tidx], a, b, m) * self.step
+        for sidx, allowed, m in self.samples:
+            pos = _stick_grid(u[sidx], 0, len(allowed) - 1, m)
+            x[sidx] = allowed[pos] * self.step
+        return x
+
+    def violations(self, x, tol=1e-9):
+        r"""List of the design constraints that x breaks (empty when it meets them all)."""
+        x = np.asarray(x, float)
+        out = []
+        for j, lo in self.ti_parts:
+            if not (lo - tol <= x[j] <= 1 + tol):
+                out.append(f'time-invariant input {j} outside [min, max]')
+        for idx, lo, d, const in self.levels:
+            lv = x[idx]
+            if np.any(lv < lo - tol) or np.any(lv > 1 + tol):
+                out.append(f'levels {idx} outside [min, max]')
+            st = np.diff(lv) * (-1 if const == 'dec' else 1)
+            if len(st) and (np.min(np.abs(st) if const == 'rel' else st) < d - tol):
+                out.append(f'levels {idx}: a step smaller than offl')
+        for tidx, a, b, m in self.times:
+            if not tidx:
+                continue
+            k = np.array([int(round(_snap_to_grid(t, self.tlin) / self.step)) for t in x[tidx]])
+            if k[0] < a or k[-1] > b or np.any(np.diff(k) < m):
+                out.append(f'switching times {tidx}: closer than offt to each other or to the ends')
+        for sidx, allowed, m in self.samples:
+            k = np.array([int(round(_snap_to_grid(t, self.tlin) / self.step)) for t in x[sidx]])
+            if np.any(np.diff(np.sort(k)) < m) or not np.all(np.isin(k, allowed)):
+                out.append(f'sampling times {sidx}: closer than the minimum gap')
+        return out
 
 
-def _initial_sample(lower, upper, x_start, n):
-    r"""``n`` starting points: ``x_start`` plus ``n - 1`` Latin-hypercube points within the bounds."""
+def _initial_sample_u(n_var, n):
+    r"""``n`` starting points in [0, 1]^n_var: the centre plus ``n - 1`` Latin-hypercube points."""
     from scipy.stats import qmc
-    lower = np.asarray(lower, float)
-    upper = np.asarray(upper, float)
-    rest = lower + qmc.LatinHypercube(d=len(lower)).random(max(int(n) - 1, 1)) * (upper - lower)
-    return np.vstack([np.asarray(x_start, float)[None, :], rest])
+    rest = qmc.LatinHypercube(d=n_var).random(max(int(n) - 1, 1))
+    return np.vstack([np.full((1, n_var), 0.5), rest])
+
+
+# ----------------------------------------------------------------------------------------------
+# Simulation reuse during a design search
+# ----------------------------------------------------------------------------------------------
+# The simulation of a candidate design depends on its inputs (levels, switching times,
+# time-invariant inputs), the parameters and the model, not on its sampling times, which only
+# pick rows of the simulated profiles. During one design search, results are kept and reused
+# when the same simulation is asked for again, e.g. when only the sampling times have changed.
+
+_SIM_MEMO = {}
+_SIM_MEMO_MAX = 4000
+
+
+def _memo_key(v):
+    if isinstance(v, dict):
+        return tuple((k, _memo_key(v[k])) for k in sorted(v))
+    if isinstance(v, (list, tuple, np.ndarray)):
+        return tuple(float(z) for z in np.ravel(np.asarray(v, dtype=float)))
+    return v
+
+
+def _sim_memo_clear():
+    _SIM_MEMO.clear()
+
+
+def _simula_memo(simula_func, t_values, swps_data, ti_data, phisc, phitsc, tsc, theta, thetac,
+                 cvp, extra, solver_name, system, models):
+    r"""``simula_func(...)``, with the result reused for a repeated call within one design search."""
+    import copy
+    try:
+        key = (solver_name, len(t_values), float(t_values[0]), float(t_values[-1]),
+               _memo_key(swps_data), _memo_key(ti_data), _memo_key(theta), _memo_key(thetac),
+               _memo_key(cvp), _memo_key(phisc), _memo_key(phitsc), float(tsc))
+    except (TypeError, ValueError):
+        key = None
+    if key is not None and key in _SIM_MEMO:
+        return copy.deepcopy(_SIM_MEMO[key])
+    res = simula_func(t_values, swps_data, ti_data, phisc, phitsc, tsc, theta, thetac,
+                      cvp, extra, solver_name, system, models)
+    if key is not None:
+        if len(_SIM_MEMO) >= _SIM_MEMO_MAX:
+            _SIM_MEMO.pop(next(iter(_SIM_MEMO)))
+        _SIM_MEMO[key] = copy.deepcopy(res)
+    return res

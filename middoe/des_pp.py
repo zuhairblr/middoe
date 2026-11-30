@@ -2,8 +2,8 @@
 import scipy.linalg
 from middoe.des_utils import _slicer, _reporter, configure_logger, _write_final_results_txt, _show_design_plot
 from middoe.des_utils import (_validate_des_inputs, _theta_scaling, _sigma_y, _prior_information,
-                              _sampling_constraint_list, _sampling_constraint_value, _sampling_gaps,
-                              _dead_time)
+                              _dead_time, _DesignEncoding, _initial_sample_u, _simula_memo,
+                              _sim_memo_clear)
 from middoe.krnl_simula import simula
 from multiprocessing import Pool
 import traceback
@@ -25,7 +25,6 @@ from pymoo.optimize import minimize as pymoo_minimize
 from pymoo.algorithms.soo.nonconvex.de import DE
 from pymoo.algorithms.soo.nonconvex.pattern import PatternSearch
 from pymoo.operators.sampling.lhs import LHS
-from middoe.des_utils import _feasible_start, _initial_sample
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +66,7 @@ def mbdoe_pp(
             * 'SEM': Spectral Entropy Maximization - Uses a Shannon Entropy-inspired approach to maximise the entropy of the normalised FIM, promoting a uniform distribution of information across parameters. Advantages: Encourages balanced parameter precision, robust to scaling issues. Disadvantages: Computationally intensive for each iteration.
 
         - 'itr' : dict
-            Iteration controls with keys 'maxpp' (int, number of generations for DE or iterations for PS; with 'DEPS', DE runs maxpp//2 generations, then PS maxpp iterations), 'tolpp' (float, required; passed to pymoo as ``constraint_tolerance``, which pymoo 0.6.1 does not use, so it has no effect), 'pps' (int, DE population size; not used by 'PS').
+            Iteration controls with keys 'maxpp' (int, number of generations for DE or iterations for PS; with 'DEPS', DE runs maxpp//2 generations, then PS maxpp iterations), 'tolpp' (float, required, kept for compatibility; no effect, since every design the search tries meets the design constraints), 'pps' (int, DE population size; not used by 'PS').
 
         - 'eps' : float
             Perturbation step size for numerical derivatives (normalised parameter units, > 0). Required; None raises ValueError.
@@ -1294,27 +1293,15 @@ def _optimiser(
     upper = np.array([b[1] for b in bounds])
     x0 = np.array(x0)
 
-    constraint_index_list = []
-    for i, name in enumerate(tv_iphi_vars):
-        # every profile keeps consecutive levels at least 'offl' apart: rising ('inc'), falling
-        # ('dec') or either way ('rel')
-        idxs = index_dict['swps'][name + 'l']
-        for j in range(len(idxs) - 1):
-            constraint_index_list.append(('lvl', i, idxs[j], idxs[j + 1]))
-
-    for i, name in enumerate(tv_iphi_vars):
-        idxs = index_dict['swps'][name + 't']
-        for j in range(len(idxs) - 1):
-            constraint_index_list.append(('t', i, idxs[j], idxs[j + 1]))
-
-    # Sampling times: consecutive free samples ('st') and free vs forced samples ('stf'), with a
-    # minimum gap of max(offt, t_r)/tf evaluated on the grid-snapped times.
-    constraint_index_list.extend(
-        _sampling_constraint_list(tv_ophi_vars, index_dict, tv_ophi_sampling, tv_ophi_forcedsamples))
-    st_gaps = _sampling_gaps(tv_ophi_offsett_ophi, tf, system['t_r'])
-    tlin_grid = np.linspace(0, 1, int(round(tf / system['t_r'])) + 1)
-
-    total_constraints = len(constraint_index_list)
+    # Every candidate is built from u in [0, 1]^n so that it meets all design constraints: bounds,
+    # offl, offt between switches and at both ends of the run, sampling gaps and forced samples,
+    # all on the simulation grid. The optimiser itself has no constraints to handle.
+    encoding = _DesignEncoding(
+        len(bounds), index_dict, ti_iphi_vars, ti_iphi_min, ti_iphi_max,
+        tv_iphi_vars, tv_iphi_min, tv_iphi_max, tv_iphi_const, tv_iphi_offsett, tv_iphi_offsetl,
+        tv_ophi_vars, tv_ophi_offsett_ophi, tv_ophi_sampling, tv_ophi_forcedsamples,
+        tf, ti, system['t_r'])
+    n_var = len(bounds)
 
     local_obj = partial(
         _pp_of,
@@ -1331,47 +1318,28 @@ def _optimiser(
         insilicos=insilicos
     )
 
-    metrics_history = []
-
-    def evaluate_full_metrics(x):
+    def evaluate_full_metrics(u):
         return _compute_metrics_only(
-            x, tv_iphi_vars, tv_iphi_max, ti_iphi_vars, ti_iphi_max,
+            encoding.decode(u), tv_iphi_vars, tv_iphi_max, ti_iphi_vars, ti_iphi_max,
             tv_ophi_vars, ti_ophi_vars, active_models, theta_parameters,
             tv_iphi_cvp, tv_ophi_forcedsamples, tv_ophi_sampling,
             tf, eps, mutation, V_matrix, design_criteria,
             index_dict, system, models, des_opt, insilicos
         )
 
+    # A design met again is not simulated again (the search often revisits designs).
+    design_memo = {}
+
     class DEProblem(ElementwiseProblem):
         def __init__(self):
-            super().__init__(
-                n_var=len(bounds),
-                n_obj=1,
-                n_constr=total_constraints,
-                xl=lower,
-                xu=upper
-            )
-        def _evaluate(self, x, out, *args, **kwargs):
-            f_val = local_obj(x)
-            g = []
-            for kind, i, i1, i2 in constraint_index_list:
-                if kind == 'lvl':
-                    offs = tv_iphi_offsetl[i]
-                    const = tv_iphi_const[i]
-                    if const == 'inc':
-                        diff = x[i2] - x[i1]
-                    elif const == 'dec':
-                        diff = x[i1] - x[i2]
-                    else:                                  # 'rel': a change of at least offl, up or down
-                        diff = abs(x[i2] - x[i1])
-                    g.append(offs - diff)
-                elif kind == 't':
-                    offs = tv_iphi_offsett[i]
-                    g.append(offs - (x[i2] - x[i1]))
-                elif kind in ('st', 'stf'):
-                    g.append(_sampling_constraint_value(kind, x, i1, i2, st_gaps[i], tlin_grid))
-            out['F'] = f_val
-            out['G'] = np.array(g, dtype=np.float64)
+            super().__init__(n_var=n_var, n_obj=1, n_constr=0, xl=np.zeros(n_var), xu=np.ones(n_var))
+
+        def _evaluate(self, u, out, *args, **kwargs):
+            x = encoding.decode(u)
+            key = tuple(np.round(x, 12))
+            if key not in design_memo:
+                design_memo[key] = local_obj(x)
+            out['F'] = design_memo[key]
 
     problem = DEProblem()
 
@@ -1390,47 +1358,53 @@ def _optimiser(
 
     callback = _callback(metrics_history)
 
-    # Seed every search with one design that meets the constraints (plus random points), so the
-    # optimiser starts from a feasible design even when the gap constraints are tight.
-    x_start = _feasible_start(lower, upper, index_dict, tv_iphi_vars, tv_iphi_const, tv_ophi_vars,
-                              tv_ophi_sampling, tv_ophi_forcedsamples)
-    start_ps = _initial_sample(lower, upper, x_start, 20)
-    start_de = _initial_sample(lower, upper, x_start, population_size)
+    # Starting points: the centre of the search space plus a Latin hypercube; all of them are
+    # valid designs.
+    start_ps = _initial_sample_u(n_var, 20)
+    start_de = _initial_sample_u(n_var, population_size)
 
-    if optmethod == 'PS':
-        algorithm = PatternSearch(sampling=start_ps)
-        res_refine = pymoo_minimize(problem, algorithm, termination=('n_gen', maxpp), callback=callback, verbose=True,
-                                    constraint_tolerance=tolpp)
-    elif optmethod == 'DE':
-        algorithm = DE(pop_size=population_size, sampling=start_de, variant='DE/rand/1/bin', CR=0.7)
-        res_refine = pymoo_minimize(problem, algorithm,
-                                   termination=('n_gen', maxpp),
-                                   callback=callback,
-                                   verbose=True,
-                                   constraint_tolerance=tolpp,
-                                   save_history=True)
-    elif optmethod == 'DEPS':
-        algorithm_de = DE(pop_size=population_size, sampling=start_de, variant='DE/rand/1/bin', CR=0.9)
-        metrics_history_de = []
-        callback_de = _callback(metrics_history_de)
-        res_de = pymoo_minimize(problem, algorithm_de,
-                               termination=('n_gen', maxpp // 2),
-                               callback=callback_de,
-                               verbose=True,
-                               constraint_tolerance=tolpp,
-                               save_history=True)
-        metrics_history.extend(metrics_history_de)
-        algorithm_refine = PatternSearch()
-        callback_ps = _callback(metrics_history)
-        res_refine = pymoo_minimize(problem, algorithm_refine,
-                                   termination=('n_gen', int(maxpp)),
-                                   x0=res_de.X,
-                                   callback=callback_ps,
-                                   verbose=True,
-                                   constraint_tolerance=tolpp)
-    else:
-        raise ValueError(f"optmethod must be 'PS', 'DE' or 'DEPS' (aliases 'L', 'G', 'GL'), got {optmethod!r}")
+    _sim_memo_clear()
+    try:
+        if optmethod == 'PS':
+            algorithm = PatternSearch(sampling=start_ps)
+            res_refine = pymoo_minimize(problem, algorithm, termination=('n_gen', maxpp), callback=callback,
+                                        verbose=True)
+        elif optmethod == 'DE':
+            algorithm = DE(pop_size=population_size, sampling=start_de, variant='DE/rand/1/bin', CR=0.7)
+            res_refine = pymoo_minimize(problem, algorithm,
+                                        termination=('n_gen', maxpp),
+                                        callback=callback,
+                                        verbose=True,
+                                        save_history=True)
+        elif optmethod == 'DEPS':
+            algorithm_de = DE(pop_size=population_size, sampling=start_de, variant='DE/rand/1/bin', CR=0.9)
+            metrics_history_de = []
+            callback_de = _callback(metrics_history_de)
+            res_de = pymoo_minimize(problem, algorithm_de,
+                                    termination=('n_gen', maxpp // 2),
+                                    callback=callback_de,
+                                    verbose=True,
+                                    save_history=True)
+            metrics_history.extend(metrics_history_de)
+            algorithm_refine = PatternSearch()
+            callback_ps = _callback(metrics_history)
+            res_refine = pymoo_minimize(problem, algorithm_refine,
+                                        termination=('n_gen', int(maxpp)),
+                                        x0=res_de.X,
+                                        callback=callback_ps,
+                                        verbose=True)
+        else:
+            raise ValueError(f"optmethod must be 'PS', 'DE' or 'DEPS' (aliases 'L', 'G', 'GL'), got {optmethod!r}")
+    finally:
+        _sim_memo_clear()
 
+    # the result is returned as the design vector x (not the search vector u)
+    if getattr(res_refine, 'X', None) is not None:
+        res_refine.X = encoding.decode(res_refine.X)
+        broken = encoding.violations(res_refine.X)
+        if broken:                                # cannot happen by construction; reported if it does
+            import warnings
+            warnings.warn('MBDoE design breaks a design constraint: ' + '; '.join(broken))
     return res_refine, index_dict, metrics_history
 
 
@@ -1592,7 +1566,7 @@ def _pp_runner(
         phitsc = {var: tv_iphi_max[i] for i, var in enumerate(tv_iphi_vars)}
         tsc = tf
 
-        tv_out, ti_out, interp_data = simula(t_values, swps_data, ti_iphi_data,
+        tv_out, ti_out, interp_data = _simula_memo(simula, t_values, swps_data, ti_iphi_data,
                                              phisc, phitsc, tsc,
                                              theta, thetac,
                                              tv_iphi_cvp, {}, solver_name,
@@ -1613,7 +1587,7 @@ def _pp_runner(
             modified_theta = theta.copy()
             modified_theta[para_idx] += eps
 
-            tv_out_mod, ti_out_mod, _ = simula(t_values, swps_data, ti_iphi_data,
+            tv_out_mod, ti_out_mod, _ = _simula_memo(simula, t_values, swps_data, ti_iphi_data,
                                                phisc, phitsc, tsc,
                                                modified_theta, thetac,
                                                tv_iphi_cvp, {}, solver_name,

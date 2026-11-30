@@ -1,6 +1,32 @@
 Changelog
 =========
 
+0.4.0
+-----
+
+A new search for the experiment design: every design it tries meets the design constraints, and
+it finds better designs.
+
+- Design (``mbdoe_pp``, ``mbdoe_md``): the optimiser no longer handles constraints. It searches a
+  vector in [0, 1]\ :sup:`n` that is turned into a design meeting every design constraint: input
+  bounds, the level change ``offl`` (rising, falling or either way), ``offt`` between switches, the
+  gaps between sampling times and to forced samples. Switching and sampling times are ordered and
+  their minimum gaps hold by construction (stick-breaking), so no candidate design is rejected and
+  "no feasible design" can no longer happen. On tutorial 4c this gave designs with about ten times
+  larger det(FIM) than 0.3.1 for the same number of evaluations, and differential evolution now
+  improves on its starting designs (before, nearly all of its candidates broke a constraint).
+- Design: switching times now lie on the simulation grid like sampling times, with ``offt``
+  rounded up to whole ``t_r`` steps, so rounding to the grid can no longer bring two switches closer
+  than ``offt``. ``offt`` of an input now also applies to the first and last segment (start of the
+  run to the first switch, last switch to the end), so no input level lasts less than ``offt``.
+- Design: settings that cannot all be met (too many levels for ``offl`` within [min, max], too many
+  switches or samples for the batch time) stop with a message naming the input or output.
+- Design: faster search. A simulation needed again is reused instead of repeated: when only the
+  sampling times of a candidate change, its simulation is the same. With pattern search this saved
+  about 40 to 50 % of the simulations on tutorial 4c; the result is unchanged.
+- ``tolpp``/``tolmd`` remain accepted and still have no effect.
+- Designs differ from 0.3.x (new search, stricter ``offt``).
+
 0.3.1
 -----
 
