@@ -10,7 +10,7 @@ From nothing to a finished study in about 15 minutes: install, copy two files, r
 1. Install Python and MIDDoE
 ----------------------------
 
-Install Python 3.10–3.15 from https://www.python.org/downloads/, then, in a terminal:
+Install Python 3.10–3.14 from https://www.python.org/downloads/, then, in a terminal:
 
 .. tab-set::
 

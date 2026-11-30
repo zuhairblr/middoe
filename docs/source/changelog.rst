@@ -1,6 +1,17 @@
 Changelog
 =========
 
+0.4.1
+-----
+
+Python 3.10 to 3.14; the code is unchanged from 0.4.0.
+
+- Python 3.15 is no longer declared as supported. MIDDoE's optimisers come from pymoo, and pymoo
+  (with its dependency moocore) has no ready-made packages (wheels) for Python 3.15 yet, so on 3.15
+  ``pip install middoe`` had to compile them and failed without a C compiler. Python 3.15 will be
+  added back once pymoo publishes them. 0.3.1 and 0.4.0 listed 3.15; on 3.15 they install only
+  where a C compiler is available.
+
 0.4.0
 -----
 

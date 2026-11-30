@@ -42,7 +42,7 @@ is an ordinary Python function (or a gPROMS model).
 pip install middoe
 ```
 
-Or clone the repository and install it with `pip install .` from its folder. Python 3.10 to 3.15.
+Or clone the repository and install it with `pip install .` from its folder. Python 3.10 to 3.14.
 
 ## ⚡ Quick start
 

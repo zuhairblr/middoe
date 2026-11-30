@@ -52,7 +52,7 @@
 
 [tool.poetry]
 name = "middoe"
-version = "0.4.0"
+version = "0.4.1"
 description = "Model-based design of experiments (MBDoE), parameter estimation, uncertainty and model discrimination for dynamic (ODE) models in Python."
 authors = ["Zuhair Tabrizi <zuhairtabrizi@gmail.com>"]
 license = "MIT"
@@ -77,7 +77,6 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
-    "Programming Language :: Python :: 3.15",
     "Topic :: Scientific/Engineering",
     "Topic :: Scientific/Engineering :: Chemistry",
     "Topic :: Scientific/Engineering :: Mathematics",
@@ -85,7 +84,7 @@ classifiers = [
 ]
 
 [tool.poetry.dependencies]
-python = ">=3.10,<3.16"
+python = ">=3.10,<3.15"
 numpy = ">=2.0"
 scipy = ">=1.13"
 matplotlib = ">=3.9"
