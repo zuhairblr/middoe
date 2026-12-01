@@ -1,0 +1,19 @@
+{% extends "!layout.html" %}
+{# Share cards: a link to any page, posted in a chat or on social media, shows the MIDDoE card. #}
+{% block extrahead %}
+{{ super() }}
+{%- set md_site = "https://middoe.readthedocs.io/en/stable/" %}
+{%- set md_desc = "MIDDoE: model-based design of experiments, parameter estimation, uncertainty and model discrimination for dynamic models, in Python." %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MIDDoE">
+<meta property="og:title" content="{{ (title|striptags|e) if pagename != 'index' else 'MIDDoE' }}{{ ' · MIDDoE' if pagename != 'index' else '' }}">
+<meta property="og:description" content="{{ md_desc }}">
+<meta property="og:url" content="{{ md_site }}{{ pagename }}.html">
+<meta property="og:image" content="{{ md_site }}_static/middoe-og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="MIDDoE: model identification, discrimination and design of experiments">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f3a6b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14181f" media="(prefers-color-scheme: dark)">
+{% endblock %}

@@ -87,7 +87,7 @@ html_theme = 'pydata_sphinx_theme'
 html_static_path = ['_static']
 html_extra_path = ['_extra']                    # llms.txt at the site root
 templates_path = ['_templates']
-html_css_files = ['https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@800&display=swap',
+html_css_files = ['https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700;800&display=swap',
                   'middoe.css', 'middoe-widgets.css']
 html_js_files = ['middoe.js', 'middoe-widgets.js']
 html_title = 'MIDDoE'

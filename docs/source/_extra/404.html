@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · MIDDoE</title>
+<link rel="icon" href="https://middoe.readthedocs.io/en/stable/_static/middoe-logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@800&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #14213d; --mute: #5a6476; --bg: #fbfbfd; --line: #e3e6ee; --navy: #1f3a6b; --crimson: #a3101a; --coral: #e2484a; }
+  @media (prefers-color-scheme: dark) {
+    :root { --ink: #e8ebf2; --mute: #a2abbd; --bg: #12151c; --line: #2a3040; --navy: #8eb1ee; --crimson: #ff5c5c; --coral: #ff8a80; }
+    .logo { background: rgba(255, 255, 255, .92); border-radius: 14px; padding: .5rem .7rem; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    min-height: 100vh; display: grid; place-items: center; padding: 2rem 1rem;
+    font-family: Inter, system-ui, sans-serif; color: var(--ink);
+    background:
+      radial-gradient(ellipse 60% 60% at 100% 0%, color-mix(in srgb, var(--navy) 16%, transparent), transparent 70%),
+      radial-gradient(ellipse 50% 55% at 0% 100%, color-mix(in srgb, var(--coral) 12%, transparent), transparent 70%),
+      var(--bg);
+  }
+  main { max-width: 34rem; text-align: center; }
+  .logo { width: 11rem; height: auto; }
+  svg { display: block; margin: 1.2rem auto .4rem; overflow: visible; }
+  .e { fill: none; stroke-width: 2.5; transform-origin: 0 0; }
+  .e1 { stroke: color-mix(in srgb, var(--navy) 30%, transparent); }
+  .e2 { stroke: color-mix(in srgb, var(--navy) 60%, transparent); }
+  .e3 { stroke: var(--crimson); animation: wobble 5s ease-in-out infinite; }
+  .pt { fill: var(--crimson); animation: drift 5s ease-in-out infinite; }
+  @keyframes wobble { 50% { transform: rotate(-30deg) scale(1.15, .85); } }
+  @keyframes drift { 50% { transform: translate(64px, -30px); } }
+  @media (prefers-reduced-motion: reduce) { .e3, .pt { animation: none; } }
+  .code { font: 800 .95rem 'JetBrains Mono', monospace; letter-spacing: -.02em; color: var(--crimson); }
+  h1 { font-size: 1.7rem; letter-spacing: -.02em; margin: .3rem 0 .6rem; }
+  p { color: var(--mute); line-height: 1.55; margin: 0 0 1.4rem; }
+  .cta { display: flex; flex-wrap: wrap; gap: .55rem; justify-content: center; }
+  a.b { padding: .5rem 1.1rem; border-radius: 999px; font-weight: 600; text-decoration: none; font-size: .95rem;
+        border: 1.5px solid var(--line); color: var(--ink); transition: transform .15s, border-color .15s; }
+  a.b:hover { transform: translateY(-2px); border-color: var(--navy); }
+  a.p { border-color: transparent; color: #fff; background: linear-gradient(110deg, #1f3a6b, #6b2150 62%, #a3101a); }
+</style>
+</head>
+<body>
+<main>
+  <a href="/en/stable/"><img class="logo" src="https://middoe.readthedocs.io/en/stable/_static/middoe-logo.png" alt="MIDDoE"></a>
+  <svg width="220" height="110" viewBox="-110 -55 220 110" aria-hidden="true">
+    <ellipse class="e e1" rx="100" ry="40" transform="rotate(-18)"/>
+    <ellipse class="e e2" rx="66" ry="27" transform="rotate(-16)"/>
+    <ellipse class="e e3" rx="34" ry="15" transform="rotate(-12)"/>
+    <circle class="pt" r="4.5" cx="70" cy="-34"/>
+  </svg>
+  <div class="code">404 · outside the confidence region</div>
+  <h1>This page was not designed</h1>
+  <p>The page you asked for is not here: it may have moved in a new release. Start again from the front
+     page, or search the documentation.</p>
+  <div class="cta">
+    <a class="b p" href="/en/stable/">Front page</a>
+    <a class="b" href="/en/stable/search.html">Search</a>
+    <a class="b" href="/en/stable/tutorials.html">Tutorials</a>
+  </div>
+</main>
+</body>
+</html>

@@ -117,6 +117,12 @@ Five choices cover most studies; everything else can keep its default. Pick a ta
       :octicon:`play` Interactively: :ref:`what D, A and E do to the confidence region <ia-sampling>` ·
       :ref:`how a design separates rival models <ia-discrim>`
 
+      .. rubric:: Build your design settings
+
+      .. raw:: html
+
+         <div class="mdw" data-widget="desopt"></div>
+
       .. rubric:: Ill-conditioned or sloppy problem?
 
       Signs: correlations near ±1, huge intervals, a small subset from ``estima``, or a condition number

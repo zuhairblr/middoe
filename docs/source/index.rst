@@ -12,6 +12,7 @@ MIDDoE
    <section class="md-hero">
      <div class="md-hero-text">
        <img class="md-hero-logo" src="_static/middoe-logo.png" alt="MIDDoE logo">
+       <a class="md-new" href="ug_reference.html#pp-illcond"><span class="md-ver md-ver-110">1.1</span><span>ORB and SEM: design for ill-conditioned systems</span><span class="md-arrow" aria-hidden="true">→</span></a>
        <p class="md-hero-title">Model Identification, Discrimination and Design&nbsp;of&nbsp;Experiments</p>
        <p class="md-hero-sub">Turn a process model and a few experiments into a <b>trustworthy model</b>.
          Describe your process in plain Python dictionaries and call one function per step:

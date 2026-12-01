@@ -313,3 +313,8 @@ table.mdw-xl { border-collapse: collapse; font-size: .76rem; font-variant-numeri
 .mdw-sb0 { fill: var(--mdw-c1); } .mdw-sb1 { fill: #9b6bd6; } .mdw-sb2 { fill: var(--mdw-c2); } .mdw-sb3 { fill: var(--mdw-c3); }
 .mdw-sb.mdw-win { stroke: var(--mdw-ink); stroke-width: 1.2; }
 .mdw-sb.mdw-dim { opacity: .28; }
+
+/* dark mode: dark text on the light-blue selected buttons (contrast) */
+html[data-theme="dark"] .mdw-seg button.md-on,
+html[data-theme="dark"] .mdw-btn.md-on,
+html[data-theme="dark"] .mdw-btn.mdw-primary:hover:not(:disabled) { color: #0c1424; }

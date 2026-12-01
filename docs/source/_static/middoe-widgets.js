@@ -16,6 +16,7 @@
  *   datafile     the layout of data.xlsx, column by column
  *   residuals    how to read weighted residuals and the fit statistic
  *   hero         the front page: a study in four rounds
+ *   desopt       settings builder: the des_opt dictionary and the design call, written as you pick
  *   tut          one looping animation per hands-on tutorial (data-kind: fit, recipes, discrim, calib, design)
  */
 (function () {
@@ -2185,7 +2186,114 @@
     else play();
   }
 
-  var REG = { hero: heroWidget, tut: tutWidget, flow: flowWidget, quickstart: quickstartWidget, datafile: datafileWidget, residuals: residualsWidget, loop: loopWidget, sampling: samplingWidget, spectrum: spectrumWidget, discrim: discrimWidget, noise: noiseWidget, designspace: designspaceWidget };
+  // ======================================================================= settings builder: des_opt
+  // Pick the goal, the criterion and the search; the des_opt dictionary and the call are written for
+  // you, with every key the design functions read.
+  function desoptWidget(root) {
+    var CRIT = {
+      D: 'shrinks the volume of the joint confidence region: the first choice.',
+      A: 'shrinks the average variance of the parameters.',
+      E: 'shrinks the worst-determined direction.',
+      ME: 'narrows the gap between the best and the worst direction (the condition number).',
+      ORB: 'lifts the weakest independent direction and never inverts the Fisher matrix: for κ ≥ 10³ or a singular one; the goal is accuracy.',
+      SEM: 'spreads the information evenly over the directions and never inverts the Fisher matrix: for κ ≥ 10³, high noise, many significant parameters.',
+      BFF: 'separates the rival models, weighted by the uncertainty of their predictions (recommended).',
+      HR: 'separates the rival models by the plain difference of their predictions.'
+    };
+    var METH = { PS: 'pattern search: fast, local (default)', DE: 'differential evolution: global, slower', DEPS: 'differential evolution, then pattern search' };
+    var st = { goal: 'pp', pp: 'D', md: 'BFF', meth: 'PS', itr: 50, pps: 50, par: 4, log: false, pri: false };
+
+    h('p', { 'class': 'mdw-lead' }, root, 'Pick what the experiment is for, the criterion and the search: the <code>des_opt</code> dictionary and the call are written below, with every key the design functions read. Copy it into your script.');
+    var b1 = bar(root);
+    seg(b1, [['pp', 'precise parameters'], ['md', 'tell rival models apart']], st.goal, function (v) { st.goal = v; paint(); }, 'goal');
+    var b2 = bar(root);
+    var segPP = seg(b2, ['D', 'A', 'E', 'ME', 'ORB', 'SEM'].map(function (c) { return [c, c]; }), st.pp, function (v) { st.pp = v; paint(); }, 'pp_ob');
+    var segMD = seg(b2, [['BFF', 'BFF'], ['HR', 'HR']], st.md, function (v) { st.md = v; paint(); }, 'md_ob');
+    var ppW = b2.children[0], mdW = b2.children[1];
+    var b3 = bar(root);
+    seg(b3, [['PS', 'PS'], ['DE', 'DE'], ['DEPS', 'DEPS']], st.meth, function (v) { st.meth = v; paint(); }, 'meth');
+    var b4 = bar(root);
+    slider(b4, 'iterations', 10, 200, 10, st.itr, function (v) { st.itr = v; paint(); });
+    var popW = h('span', null, b4);
+    slider(popW, 'pps', 10, 200, 10, st.pps, function (v) { st.pps = v; paint(); });
+    slider(b4, 'parallel runs', 1, 16, 1, st.par, function (v) { st.par = v; paint(); });
+    var b5 = bar(root);
+    var logS = seg(b5, [['0', 'off'], ['1', 'on']], '0', function (v) { st.log = v === '1'; paint(); }, 'conv_rep');
+    var priS = seg(b5, [['0', 'off'], ['1', 'on']], '0', function (v) { st.pri = v === '1'; paint(); }, 'priors');
+    var ppOnly = [b5];
+    void logS; void priS;
+
+    var note = h('p', { 'class': 'mdw-note' }, root);
+    var out = h('div', { 'class': 'highlight-python notranslate mdw-code' }, root);
+    var hl = h('div', { 'class': 'highlight' }, out);
+    var pre = h('pre', null, hl);
+    var cp = h('button', { type: 'button', 'class': 'md-codecopy', 'aria-label': 'Copy the code' }, hl, 'Copy');
+    var code = '';
+    cp.addEventListener('click', function () {
+      if (!navigator.clipboard) return;
+      navigator.clipboard.writeText(code).then(function () { cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy'; }, 1400); });
+    });
+
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    // a small Python highlighter with the classes of the theme's own (Pygments) colours
+    function colour(src) {
+      var RX = /(#[^\n]*)|('[^'\n]*')|\b(True|False|None)\b|\b(\d+(?:\.\d+)?(?:e-?\d+)?)\b|\b(des_opt|design)\b(?=\s*=)|\b(mbdoe_pp|mbdoe_md)\b/g;
+      var outS = '', last = 0, m;
+      while ((m = RX.exec(src))) {
+        outS += esc(src.slice(last, m.index));
+        var c = m[1] ? 'c1' : m[2] ? 's1' : m[3] ? 'kc' : m[4] ? (m[4].indexOf('.') >= 0 || m[4].indexOf('e') >= 0 ? 'mf' : 'mi') : m[5] ? 'n' : 'nf';
+        outS += '<span class="' + c + '">' + esc(m[0]) + '</span>';
+        last = m.index + m[0].length;
+      }
+      return outS + esc(src.slice(last));
+    }
+    function paint() {
+      var pp = st.goal === 'pp';
+      ppW.style.display = pp ? '' : 'none';
+      mdW.style.display = pp ? 'none' : '';
+      popW.style.display = st.meth === 'PS' ? 'none' : '';
+      ppOnly.forEach(function (n) { n.style.display = pp ? '' : 'none'; });
+      var crit = pp ? st.pp : st.md, fn = pp ? 'mbdoe_pp' : 'mbdoe_md';
+      var maxpp = pp ? st.itr : 100, maxmd = pp ? 5 : st.itr;
+      var SHORT = { PS: 'pattern search: fast, local', DE: 'differential evolution: global', DEPS: 'DE, then pattern search' };
+      var rows = [
+        ["'eps': 1e-5,", 'finite-difference step'],
+        ["'md_ob': '" + st.md + "',", pp ? 'read by mbdoe_md' : 'discrimination criterion'],
+        ["'pp_ob': '" + st.pp + "',", pp ? 'precision criterion' : 'read by mbdoe_pp'],
+        ["'priors': " + (st.pri && pp ? 'True,' : 'False,'), st.pri && pp ? "add inv(models['V_matrix'])" : 'no prior information'],
+        ["'conv_rep': " + (st.log && pp ? 'True,' : 'False,'), st.log && pp ? 'run-time log, in design/' : 'no run-time log'],
+        ["'meth': '" + st.meth + "',", SHORT[st.meth]],
+        ["'itr': {", ''],
+        ["    'pps': " + st.pps + ',', st.meth === 'PS' ? 'read by DE only' : 'population of DE'],
+        ["    'maxpp': " + maxpp + ',', pp ? 'iterations of this search' : 'read by mbdoe_pp'],
+        ["    'maxmd': " + maxmd + ',', pp ? 'read by mbdoe_md' : 'iterations of this search'],
+        ["    'tolpp': 1, 'tolmd': 1,", 'required, no effect'],
+        ['},', ''],
+        ["'plt': True,", 'show the designed experiment']
+      ];
+      var L = ['des_opt = {'].concat(rows.map(function (r) { return '    ' + r[0] + (r[1] ? pad(r[0], 28) + '# ' + r[1] : ''); }),
+        ['}', 'design = ' + fn + '(des_opt, system, models, round=1, num_parallel_runs=' + st.par + ')']);
+      code = L.join('\n');
+      pre.innerHTML = colour(code);
+      var extra = [];
+      if (st.par > 1) extra.push(st.par + ' independent searches; the best design is kept');
+      if (pp && st.log) extra.push('the run-time log costs about as much again as the design');
+      if (st.meth !== 'PS') extra.push('pps is the population of DE');
+      note.innerHTML = '<b>' + crit + '</b> ' + CRIT[crit] + ' <b>' + st.meth + '</b>: ' + METH[st.meth] + '.' +
+        (extra.length ? ' ' + extra.join('; ') + '.' : '');
+    }
+    function pad(s, n) { return new Array(Math.max(0, n - s.length) + 1).join(' '); }
+    // reserve the height of the longest note, so the code below never moves
+    var mh = 0;
+    Object.keys(CRIT).forEach(function (k) {
+      note.innerHTML = '<b>' + k + '</b> ' + CRIT[k] + ' <b>DEPS</b>: ' + METH.DEPS + '. 16 independent searches; the best design is kept; the run-time log costs about as much again as the design; pps is the population of DE.';
+      mh = Math.max(mh, note.offsetHeight);
+    });
+    if (mh) note.style.minHeight = mh + 'px';
+    paint();
+  }
+
+  var REG = { hero: heroWidget, tut: tutWidget, flow: flowWidget, quickstart: quickstartWidget, datafile: datafileWidget, residuals: residualsWidget, loop: loopWidget, sampling: samplingWidget, spectrum: spectrumWidget, discrim: discrimWidget, noise: noiseWidget, designspace: designspaceWidget, desopt: desoptWidget };
   function boot() {
     document.querySelectorAll('.mdw[data-widget]').forEach(function (n) {
       if (n.dataset.ready) return;

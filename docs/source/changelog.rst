@@ -1,6 +1,25 @@
 Changelog
 =========
 
+1.1.3
+-----
+
+Documentation; the code is the same as 1.1.2.
+
+- One look across the site, in the colours of the :md-brand:`MIDDoE` logo: navy links, crimson on hover,
+  the navy-to-crimson-to-coral spectrum on primary buttons, the selected tab, the current step and a
+  reading progress bar; text in Inter and code in JetBrains Mono.
+- Front page: a link to what is new in 1.1 (ORB and SEM) in the hero.
+- :doc:`user_guide`: the steps already taken are filled in on the path at the top of each page.
+- :doc:`tutorials`: a filter by version, by the function a notebook uses, or by words; the learning path
+  highlights the group in view.
+- :ref:`choosing-settings`, *Design* tab: a settings builder that writes the ``des_opt`` dictionary and
+  the ``mbdoe_pp`` / ``mbdoe_md`` call as you pick the goal, criterion and search.
+- Copy buttons on every code block, BibTeX buttons next to every citation, :kbd:`/` opens the search.
+- This changelog as a timeline; a share card for links to the documentation; a page for addresses that
+  do not exist (404).
+- Dark mode: better contrast of the selected buttons in the interactive figures.
+
 1.1.2
 -----
 

@@ -4,6 +4,24 @@ The full, formatted changelog is in the documentation:
 https://middoe.readthedocs.io/en/latest/changelog.html
 
 
+## 1.1.3
+
+Documentation; the code is the same as 1.1.2.
+
+- One look across the site, in the colours of the MIDDoE logo: navy links, crimson on hover, the
+  navy-to-crimson-to-coral spectrum on primary buttons, the selected tab, the current step and a reading
+  progress bar; text in Inter and code in JetBrains Mono.
+- Front page: a link to what is new in 1.1 (ORB and SEM) in the hero.
+- Onboarding guide: the steps already taken are filled in on the path at the top of each page.
+- Tutorials: a filter by version, by the MIDDoE function a notebook uses, or by words; the learning path
+  highlights the group in view.
+- Choose the settings, Design tab: a settings builder that writes the `des_opt` dictionary and the
+  `mbdoe_pp` / `mbdoe_md` call as you pick the goal, criterion and search.
+- Copy buttons on every code block, BibTeX buttons next to every citation, "/" opens the search.
+- Changelog as a timeline; a share card for links to the documentation; a page for addresses that do not
+  exist (404).
+- Dark mode: better contrast of the selected buttons in the interactive figures.
+
 ## 1.1.2
 
 Documentation; the code is the same as 1.1.1.

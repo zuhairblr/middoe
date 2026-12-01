@@ -76,3 +76,247 @@ document.addEventListener('click', function (e) {
   }
   document.addEventListener('DOMContentLoaded', function () { brand(document.body); });
 })();
+
+// ======================================================================= finishing touches
+// Reading progress, "/" to search, copy buttons on code, BibTeX for the citations, where you are on
+// the onboarding path, which tutorial group is in view, and a filter for the tutorials.
+(function () {
+  'use strict';
+  function make(tag, cls, parent, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function copy(text, btn, label) {
+    if (!navigator.clipboard) return;
+    navigator.clipboard.writeText(text).then(function () {
+      btn.textContent = 'Copied'; btn.classList.add('md-done');
+      setTimeout(function () { btn.textContent = label; btn.classList.remove('md-done'); }, 1400);
+    });
+  }
+
+  // ---- reading progress: a thin bar in the colours of the logo, on top of the page
+  function progress() {
+    var bar = make('div', 'md-progress', document.body);
+    bar.setAttribute('aria-hidden', 'true');
+    var tick = false;
+    function paint() {
+      tick = false;
+      var d = document.documentElement, max = d.scrollHeight - d.clientHeight;
+      bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(1, d.scrollTop / max) : 0) + ')';
+    }
+    window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(paint); } }, { passive: true });
+    paint();
+  }
+
+  // ---- "/" opens the search (as Ctrl+K does)
+  function slash() {
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      var t = e.target, tag = (t.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || t.isContentEditable) return;
+      var b = Array.prototype.find.call(document.querySelectorAll('.search-button__button'), function (x) { return x.offsetParent !== null; });
+      if (b) { e.preventDefault(); b.click(); }
+    });
+  }
+
+  // ---- a copy button on every code block
+  function codeCopy() {
+    document.querySelectorAll('.bd-article div.highlight').forEach(function (d) {
+      if (d.closest('.mdw') || d.querySelector('.md-codecopy')) return;
+      var pre = d.querySelector('pre');
+      if (!pre) return;
+      var b = make('button', 'md-codecopy', d, 'Copy');
+      b.type = 'button'; b.setAttribute('aria-label', 'Copy the code');
+      b.addEventListener('click', function () { copy(pre.innerText.replace(/\n$/, ''), b, 'Copy'); });
+    });
+  }
+
+  // ---- BibTeX next to each citation (found by its DOI or handle)
+  var BIB = {
+    '10.1016/j.dche.2025.100276': [
+      '@article{tabrizi2025middoe,',
+      '  author  = {Tabrizi, Zuhair and Barbera, Elena and Leal da Silva, Wilson Ricardo and Bezzo, Fabrizio},',
+      '  title   = {{MIDDoE}: An {MBDoE} {Python} package for model identification, discrimination, and calibration},',
+      '  journal = {Digital Chemical Engineering},',
+      '  volume  = {17},',
+      '  pages   = {100276},',
+      '  year    = {2025},',
+      '  doi     = {10.1016/j.dche.2025.100276}',
+      '}'],
+    '10.1016/j.compchemeng.2026.109806': [
+      '@article{tabrizi2026orbsem,',
+      '  author  = {Tabrizi, Zuhair and Leal da Silva, Wilson Ricardo and Bezzo, Fabrizio},',
+      '  title   = {Two novel criteria for model-based design of experiments in ill-conditioned systems},',
+      '  journal = {Computers \\& Chemical Engineering},',
+      '  volume  = {214},',
+      '  pages   = {109806},',
+      '  year    = {2026},',
+      '  doi     = {10.1016/j.compchemeng.2026.109806}',
+      '}'],
+    '10.1021/acs.iecr.5c02835': [
+      '@article{tabrizi2025wet,',
+      '  author  = {Tabrizi, Zuhair and Rodriguez, C. and Barbera, Elena and Leal da Silva, Wilson Ricardo and Bezzo, Fabrizio},',
+      '  title   = {Wet carbonation of industrial recycled concrete fines: experimental study and reaction kinetic modeling},',
+      '  journal = {Industrial \\& Engineering Chemistry Research},',
+      '  volume  = {64},',
+      '  number  = {45},',
+      '  pages   = {21412--21425},',
+      '  year    = {2025},',
+      '  doi     = {10.1021/acs.iecr.5c02835}',
+      '}'],
+    '10.1021/acssuschemeng.6c07731': [
+      '@article{tabrizi2026ionic,',
+      '  author  = {Tabrizi, Zuhair and Barbera, Elena and Leal da Silva, Wilson Ricardo and Bezzo, Fabrizio},',
+      '  title   = {A multiscale and multiphase ionic-state kinetic model for direct aqueous carbonation of cementitious materials},',
+      '  journal = {ACS Sustainable Chemistry \\& Engineering},',
+      '  year    = {2026},',
+      '  doi     = {10.1021/acssuschemeng.6c07731}',
+      '}'],
+    '11577/3602758': [
+      '@phdthesis{bolourchian2026thesis,',
+      '  author = {Bolourchian Tabrizi, S. Z.},',
+      '  title  = {Optimisation of the experimental information for kinetic modelling of mineral carbonation reactions},',
+      '  school = {University of Padova},',
+      '  type   = {Doctoral thesis},',
+      '  year   = {2026},',
+      '  url    = {https://hdl.handle.net/11577/3602758}',
+      '}'],
+    '10.69997/sct.192104': [
+      '@inproceedings{tabrizi2025package,',
+      '  author    = {Tabrizi, S. Z. B. and Barbera, E. and Da Silva, W. R. L. and Bezzo, F.},',
+      '  title     = {A {Python}/{Numpy}-based package to support model discrimination and identification},',
+      '  booktitle = {Systems and Control Transactions},',
+      '  editor    = {Van Impe, J. F. M. and others},',
+      '  volume    = {4},',
+      '  pages     = {1282--1287},',
+      '  year      = {2025},',
+      '  doi       = {10.69997/sct.192104}',
+      '}']
+  };
+  function bibtex() {
+    document.querySelectorAll('.bd-article p a.reference.external').forEach(function (a) {
+      var href = a.getAttribute('href') || '';
+      var key = Object.keys(BIB).find(function (k) { return href.indexOf(k) >= 0; });
+      var nx = a.nextElementSibling;
+      if (!key || (nx && nx.classList.contains('md-bib'))) return;
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'md-bib'; b.textContent = 'BibTeX';
+      b.title = 'Copy the BibTeX entry';
+      b.addEventListener('click', function () { copy(BIB[key].join('\n'), b, 'BibTeX'); });
+      a.parentNode.insertBefore(b, a.nextSibling);
+      a.parentNode.insertBefore(document.createTextNode(' '), b);
+    });
+  }
+
+  // ---- onboarding path: the steps already done are filled in, up to the current one
+  function path() {
+    document.querySelectorAll('.md-ribbon').forEach(function (r) {
+      var links = Array.prototype.slice.call(r.querySelectorAll('a')), cur = -1;
+      links.forEach(function (a, i) { if (a.classList.contains('md-current')) cur = i; });
+      if (cur < 0) return;
+      links.forEach(function (a, i) { if (i < cur) a.classList.add('md-done'); });
+      r.querySelectorAll('.md-sep').forEach(function (s, i) { if (i < cur) s.classList.add('md-done'); });
+    });
+  }
+
+  // ---- a ribbon of links to sections of this page: the section in view is highlighted
+  function spy() {
+    if (!window.IntersectionObserver) return;
+    document.querySelectorAll('.md-ribbon').forEach(function (r) {
+      var links = Array.prototype.filter.call(r.querySelectorAll('a'), function (a) { return (a.getAttribute('href') || '').charAt(0) === '#'; });
+      if (links.length < 3) return;
+      var targets = links.map(function (a) {
+        var t = document.getElementById(a.getAttribute('href').slice(1));
+        return t && t.tagName.toLowerCase() === 'span' ? (t.closest('section') || t) : t;
+      });
+      var shown = new Map();
+      var io = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { shown.set(e.target, e.isIntersecting); });
+        var k = -1;
+        targets.forEach(function (t, i) { if (k < 0 && t && shown.get(t)) k = i; });
+        if (k < 0) return;
+        links.forEach(function (a, i) { a.classList.toggle('md-current', i === k); });
+      }, { rootMargin: '-20% 0px -60% 0px' });
+      targets.forEach(function (t) { if (t) io.observe(t); });
+    });
+  }
+
+  // ---- tutorials: filter by version, by function, or by words in the title
+  var FUNCS = ['expera', 'parmest', 'uncert', 'sensa', 'estima', 'mbdoe_pp', 'mbdoe_md', 'validation', 'save_rounds', 'run_postprocessing'];
+  function gallery() {
+    var tuts = Array.prototype.slice.call(document.querySelectorAll('.bd-article section.md-v100, .bd-article section.md-v110'));
+    var anchor = document.querySelector('.bd-article nav.md-ribbon');
+    if (tuts.length < 4 || !anchor) return;
+    var info = tuts.map(function (s) {
+      var head = s.querySelector('h2, h3, h4, h5');
+      var tags = Array.prototype.map.call(s.querySelectorAll('.sd-badge'), function (b) { return b.textContent.trim(); });
+      var nb = s.querySelectorAll('a[href*="colab.research.google.com"]').length || 1;   // notebooks in this entry
+      return { s: s, nb: nb, v: s.classList.contains('md-v110') ? '110' : '100', tags: tags,
+               words: ((head ? head.textContent : '') + ' ' + tags.join(' ')).toLowerCase() };
+    });
+    var have = FUNCS.filter(function (f) { return info.some(function (t) { return t.tags.indexOf(f) >= 0; }); });
+    var st = { v: '', f: '', q: '' };
+
+    var box = make('div', 'md-filter');
+    box.setAttribute('role', 'search');
+    anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    var top = make('div', 'md-filter-top', box);
+    var q = make('input', 'md-filter-q', top);
+    q.type = 'search'; q.placeholder = 'Filter the notebooks: a word, a function, a process…';
+    q.setAttribute('aria-label', 'Filter the notebooks by words');
+    var count = make('span', 'md-filter-n', top);
+    var reset = make('button', 'md-chip md-chip-reset', top, 'Show all');
+    reset.type = 'button';
+    var rowV = make('div', 'md-chips', box), rowF = make('div', 'md-chips', box);
+    make('span', 'md-chips-l', rowV, 'version');
+    make('span', 'md-chips-l', rowF, 'uses');
+    var chips = [];
+    function chip(row, label, key, val, cls) {
+      var b = make('button', 'md-chip' + (cls ? ' ' + cls : ''), row, label);
+      b.type = 'button'; b.dataset.k = key; b.dataset.v = val;
+      b.addEventListener('click', function () { st[key] = st[key] === val ? '' : val; apply(); });
+      chips.push(b);
+    }
+    chip(rowV, 'v1.0.0', 'v', '100', 'md-chip-100');
+    chip(rowV, 'v1.1.0', 'v', '110', 'md-chip-110');
+    have.forEach(function (f) { chip(rowF, f, 'f', f); });
+    chip(rowF, 'ORB · SEM', 'f', 'ORB');
+    reset.addEventListener('click', function () { st = { v: '', f: '', q: '' }; q.value = ''; apply(); });
+    q.addEventListener('input', function () { st.q = q.value.trim().toLowerCase(); apply(); });
+    var total = info.reduce(function (a, t) { return a + t.nb; }, 0);
+    // every section that holds notebooks (a group, "Tutorials", "Case studies"), but not the page itself
+    var groups = Array.prototype.filter.call(document.querySelectorAll('.bd-article section'), function (g) {
+      return tuts.indexOf(g) < 0 && !g.contains(box) && tuts.some(function (t) { return g.contains(t); });
+    });
+
+    function apply() {
+      var n = 0;
+      info.forEach(function (t) {
+        var ok = (!st.v || t.v === st.v) &&
+                 (!st.f || t.tags.some(function (g) { return g === st.f || (st.f === 'ORB' && g.indexOf('ORB') >= 0); })) &&
+                 (!st.q || st.q.split(/\s+/).every(function (w) { return t.words.indexOf(w) >= 0; }));
+        t.s.hidden = !ok;
+        if (ok) n += t.nb;
+      });
+      groups.forEach(function (g) {   // a section whose notebooks are all hidden is hidden too
+        g.hidden = !tuts.some(function (t) { return !t.hidden && g.contains(t); });
+      });
+      chips.forEach(function (b) { b.classList.toggle('md-on', st[b.dataset.k] === b.dataset.v); });
+      var any = !!(st.v || st.f || st.q);
+      count.textContent = any ? (n ? n + ' of ' + total + ' notebooks' : 'no notebook matches') : total + ' notebooks';
+      reset.hidden = !any;
+      box.classList.toggle('md-active', any);
+    }
+    apply();
+  }
+
+  function boot() {
+    [progress, slash, codeCopy, bibtex, path, spy, gallery].forEach(function (f) {
+      try { f(); } catch (e) { if (window.console) console.error('[middoe]', e); }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
