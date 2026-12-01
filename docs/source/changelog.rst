@@ -1,6 +1,20 @@
 Changelog
 =========
 
+1.0.0
+-----
+
+The first stable release. The code is the same as 0.4.1 apart from ``middoe.__version__``.
+
+- The tutorials (``tests/tutorials``) and the paper case studies (``tests/middoe_paper``) are written
+  for, and were checked with, MIDDoE 1.0.0. In Google Colab they install ``middoe==1.0.0`` and fetch
+  their model files from the 1.0.0 release, the Colab and GitHub buttons on the tutorials page open
+  the notebooks as released with 1.0.0, and each notebook says so if another version is installed.
+  Later versions come with their own tutorials and case studies.
+- ``middoe.__version__`` gives the installed version.
+- Notebooks are stored without outputs (the simplified estimation runners still had outputs of an
+  older version).
+
 0.4.1
 -----
 

@@ -10,6 +10,13 @@ The **tutorials** teach one MIDDoE function each and compare its options; the **
 reproduce the MIDDoE paper from start to finish. Every notebook runs in the browser (Google Colab)
 or on your PC.
 
+.. note::
+
+   The tutorials and case studies on this page are written for, and were checked with,
+   **MIDDoE 1.0.0**. In Colab they install that version (``pip install middoe==1.0.0``), the
+   buttons open the notebooks as released with 1.0.0, and each notebook says so if another version
+   is installed. Later MIDDoE versions come with their own tutorials and case studies.
+
 .. raw:: html
 
    <nav class="md-ribbon" aria-label="Learning path">
@@ -62,13 +69,13 @@ Fit the model to data and say how precise every parameter is (``parmest``, ``unc
 
       :bdg-info:`start here` :bdg-primary-line:`expera` :bdg-primary-line:`parmest` :bdg-primary-line:`uncert` :bdg-primary-line:`save_rounds`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/01_estimation_and_uncertainty/tutorial.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/01_estimation_and_uncertainty/tutorial.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/tutorials/01_estimation_and_uncertainty/tutorial.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/tutorials/01_estimation_and_uncertainty/tutorial.ipynb
          :color: secondary
          :outline:
 
@@ -99,31 +106,31 @@ Fit the model to data and say how precise every parameter is (``parmest``, ``unc
 
       :bdg-primary-line:`iden_opt` :bdg-primary-line:`var-cov` :bdg-primary-line:`ob` :bdg-primary-line:`meth`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/01_simple/a_relative_fisher_fast/runner.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/01_simple/a_relative_fisher_fast/runner.ipynb
          :color: primary
          :outline:
 
          :octicon:`play` Recipe A
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/01_simple/b_relative_fisher_best/runner.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/01_simple/b_relative_fisher_best/runner.ipynb
          :color: primary
          :outline:
 
          :octicon:`play` Recipe B
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/01_simple/b2_relative_bootstrap_best/runner.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/01_simple/b2_relative_bootstrap_best/runner.ipynb
          :color: primary
          :outline:
 
          :octicon:`play` Recipe B2
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/01_simple/c_absolute_hessian_estimability/runner.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/01_simple/c_absolute_hessian_estimability/runner.ipynb
          :color: primary
          :outline:
 
          :octicon:`play` Recipe C
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/01_simple/d_absolute_bootstrap_mle/runner.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/01_simple/d_absolute_bootstrap_mle/runner.ipynb
          :color: primary
          :outline:
 
@@ -161,13 +168,13 @@ Which parameters and which inputs move the outputs at all (``sensa``, Sobol indi
 
       :bdg-primary-line:`sensa` :bdg-primary-line:`par_s` :bdg-primary-line:`par_d` :bdg-primary-line:`samp`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/02_sensitivity/a_kinetic_parameters/tutorial.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/02_sensitivity/a_kinetic_parameters/tutorial.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/tutorials/02_sensitivity/a_kinetic_parameters/tutorial.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/tutorials/02_sensitivity/a_kinetic_parameters/tutorial.ipynb
          :color: secondary
          :outline:
 
@@ -198,13 +205,13 @@ Which parameters and which inputs move the outputs at all (``sensa``, Sobol indi
 
       :bdg-primary-line:`sensa` :bdg-primary-line:`var_s` :bdg-primary-line:`var_d`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/02_sensitivity/b_operating_conditions/tutorial.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/02_sensitivity/b_operating_conditions/tutorial.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/tutorials/02_sensitivity/b_operating_conditions/tutorial.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/tutorials/02_sensitivity/b_operating_conditions/tutorial.ipynb
          :color: secondary
          :outline:
 
@@ -242,13 +249,13 @@ How many parameters the data can support, and which (``estima``).
 
       :bdg-primary-line:`estima` :bdg-primary-line:`rCC` :bdg-primary-line:`model_update` :bdg-primary-line:`run_postprocessing`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/03_estimability/tutorial.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/03_estimability/tutorial.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/tutorials/03_estimability/tutorial.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/tutorials/03_estimability/tutorial.ipynb
          :color: secondary
          :outline:
 
@@ -286,13 +293,13 @@ Choose the inputs and sampling times of the next experiment (``mbdoe_pp``).
 
       :bdg-primary-line:`mbdoe_pp` :bdg-primary-line:`D · A · E · ME` :bdg-primary-line:`priors`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/04_design_precision/a_criteria/tutorial.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/04_design_precision/a_criteria/tutorial.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/tutorials/04_design_precision/a_criteria/tutorial.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/tutorials/04_design_precision/a_criteria/tutorial.ipynb
          :color: secondary
          :outline:
 
@@ -323,13 +330,13 @@ Choose the inputs and sampling times of the next experiment (``mbdoe_pp``).
 
       :bdg-primary-line:`mbdoe_pp` :bdg-primary-line:`ORB · SEM` :bdg-primary-line:`conditioning`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/04_design_precision/b_ill_conditioned/tutorial.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/04_design_precision/b_ill_conditioned/tutorial.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/tutorials/04_design_precision/b_ill_conditioned/tutorial.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/tutorials/04_design_precision/b_ill_conditioned/tutorial.ipynb
          :color: secondary
          :outline:
 
@@ -360,13 +367,13 @@ Choose the inputs and sampling times of the next experiment (``mbdoe_pp``).
 
       :bdg-primary-line:`cvp` :bdg-primary-line:`const` :bdg-primary-line:`stps` :bdg-primary-line:`sp · samp_f · offt`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/04_design_precision/c_profiles_and_sampling/tutorial.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/04_design_precision/c_profiles_and_sampling/tutorial.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/tutorials/04_design_precision/c_profiles_and_sampling/tutorial.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/tutorials/04_design_precision/c_profiles_and_sampling/tutorial.ipynb
          :color: secondary
          :outline:
 
@@ -403,13 +410,13 @@ Design the experiment that tells rival models apart (``mbdoe_md``, P-test).
 
       :bdg-primary-line:`mbdoe_md` :bdg-primary-line:`HR` :bdg-primary-line:`P-test`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/05_design_discrimination/a_hunter_reiner/tutorial.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/05_design_discrimination/a_hunter_reiner/tutorial.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/tutorials/05_design_discrimination/a_hunter_reiner/tutorial.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/tutorials/05_design_discrimination/a_hunter_reiner/tutorial.ipynb
          :color: secondary
          :outline:
 
@@ -440,13 +447,13 @@ Design the experiment that tells rival models apart (``mbdoe_md``, P-test).
 
       :bdg-primary-line:`mbdoe_md` :bdg-primary-line:`HR · BFF` :bdg-primary-line:`uncertainty`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/05_design_discrimination/b_hr_vs_bff/tutorial.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/05_design_discrimination/b_hr_vs_bff/tutorial.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/tutorials/05_design_discrimination/b_hr_vs_bff/tutorial.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/tutorials/05_design_discrimination/b_hr_vs_bff/tutorial.ipynb
          :color: secondary
          :outline:
 
@@ -483,13 +490,13 @@ Check that the model predicts what it has not seen (``validation``).
 
       :bdg-primary-line:`validation` :bdg-primary-line:`R²` :bdg-primary-line:`leave-one-out`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/tutorials/06_validation/tutorial.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/tutorials/06_validation/tutorial.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/tutorials/06_validation/tutorial.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/tutorials/06_validation/tutorial.ipynb
          :color: secondary
          :outline:
 
@@ -529,19 +536,19 @@ Case study 1 · Yeast fermentation: which of four kinetic models is right?
 
       :bdg-primary-line:`mbdoe_md` :bdg-primary-line:`P-test` :bdg-primary-line:`HR · BFF`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/middoe_paper/case_study_1_model_discrimination/scenario_HR/runner.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/middoe_paper/case_study_1_model_discrimination/scenario_HR/runner.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` HR in Colab
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/middoe_paper/case_study_1_model_discrimination/scenario_BFF/runner.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/middoe_paper/case_study_1_model_discrimination/scenario_BFF/runner.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` BFF in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/middoe_paper/case_study_1_model_discrimination/scenario_HR/runner.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/middoe_paper/case_study_1_model_discrimination/scenario_HR/runner.ipynb
          :color: secondary
          :outline:
 
@@ -572,13 +579,13 @@ Case study 2.1 · Pharmaceutical batch reaction: calibrate from existing experim
 
       :bdg-primary-line:`estima` :bdg-primary-line:`bootstrap` :bdg-primary-line:`validation`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/middoe_paper/case_study_2_model_calibration/scenario_1_available_data/runner.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/middoe_paper/case_study_2_model_calibration/scenario_1_available_data/runner.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/middoe_paper/case_study_2_model_calibration/scenario_1_available_data/runner.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/middoe_paper/case_study_2_model_calibration/scenario_1_available_data/runner.ipynb
          :color: secondary
          :outline:
 
@@ -609,13 +616,13 @@ Case study 2.2 · Pharmaceutical batch reaction: design the experiments
 
       :bdg-primary-line:`sensa` :bdg-primary-line:`mbdoe_pp` :bdg-primary-line:`D · E`
 
-      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/main/tests/middoe_paper/case_study_2_model_calibration/scenario_2_sequential_design/runner.ipynb
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.0.0/tests/middoe_paper/case_study_2_model_calibration/scenario_2_sequential_design/runner.ipynb
          :color: primary
          :shadow:
 
          :octicon:`play` Open in Colab
 
-      .. button-link:: https://github.com/zuhairblr/middoe/blob/main/tests/middoe_paper/case_study_2_model_calibration/scenario_2_sequential_design/runner.ipynb
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.0.0/tests/middoe_paper/case_study_2_model_calibration/scenario_2_sequential_design/runner.ipynb
          :color: secondary
          :outline:
 

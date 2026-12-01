@@ -52,7 +52,7 @@
 
 [tool.poetry]
 name = "middoe"
-version = "0.4.1"
+version = "1.0.0"
 description = "Model-based design of experiments (MBDoE), parameter estimation, uncertainty and model discrimination for dynamic (ODE) models in Python."
 authors = ["Zuhair Tabrizi <zuhairtabrizi@gmail.com>"]
 license = "MIT"
@@ -67,7 +67,7 @@ keywords = [
     "chemical engineering", "process systems engineering",
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",
     "Intended Audience :: Education",
     "Operating System :: OS Independent",

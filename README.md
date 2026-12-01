@@ -5,7 +5,7 @@
 <h1 align="center">MIDDoE: Model Identification, Discrimination and Design of Experiments</h1>
 
 <p align="center">
-    <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/badge/PyPI-v0.4.1-blue?logo=pypi&logoColor=white" alt="PyPI version 0.4.1"></a>
+    <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/badge/PyPI-v1.0.0-blue?logo=pypi&logoColor=white" alt="PyPI version 1.0.0"></a>
     <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/pypi/pyversions/middoe?label=Python&cacheSeconds=3600" alt="Python versions"></a>
     <a href="https://middoe.readthedocs.io/en/latest/"><img src="https://img.shields.io/readthedocs/middoe?label=docs&cacheSeconds=3600" alt="Documentation"></a>
     <a href="https://doi.org/10.1016/j.dche.2025.100276"><img src="https://img.shields.io/badge/paper-DCHE%202025-informational" alt="Paper"></a>
@@ -71,6 +71,7 @@ dictionaries for a complete example that runs in a minute.
   discrimination, validation; plus the case studies of the MIDDoE paper. They run in the
   browser with Google Colab. Files: [`tests/tutorials`](https://github.com/zuhairblr/middoe/tree/main/tests/tutorials)
   and [`tests/middoe_paper`](https://github.com/zuhairblr/middoe/tree/main/tests/middoe_paper).
+  They are written for, and were checked with, MIDDoE 1.0.0; later versions come with their own.
 
 ## ⚙️ What is inside
 

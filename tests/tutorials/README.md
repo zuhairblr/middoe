@@ -1,5 +1,8 @@
 # MIDDoE tutorials
 
+> Written for, and checked with, **MIDDoE 1.0.0** (`pip install middoe==1.0.0`). Later MIDDoE
+> versions come with their own tutorials; with another version the options or the numbers may differ.
+
 Short, heavily explained notebooks, one MIDDoE function each, on two systems: a fed-batch yeast
 fermentation (Monod growth, 4 parameters) and a pharmaceutical batch reaction (Arrhenius kinetics,
 6 parameters). The paper case studies are in `tests/middoe_paper`. All notebooks open in Google Colab
