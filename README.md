@@ -5,7 +5,7 @@
 <h1 align="center">MIDDoE: Model Identification, Discrimination and Design of Experiments</h1>
 
 <p align="center">
-    <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/badge/PyPI-v1.1.0-blue?logo=pypi&logoColor=white" alt="PyPI version 1.1.0"></a>
+    <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/badge/PyPI-v1.1.1-blue?logo=pypi&logoColor=white" alt="PyPI version 1.1.1"></a>
     <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/pypi/pyversions/middoe?label=Python&cacheSeconds=3600" alt="Python versions"></a>
     <a href="https://middoe.readthedocs.io/en/latest/"><img src="https://img.shields.io/readthedocs/middoe?label=docs&cacheSeconds=3600" alt="Documentation"></a>
     <a href="https://doi.org/10.1016/j.dche.2025.100276"><img src="https://img.shields.io/badge/paper-DCHE%202025-informational" alt="Paper"></a>
@@ -75,7 +75,7 @@ dictionaries for a complete example that runs in a minute.
   [`tests/ill_conditioned_paper`](https://github.com/zuhairblr/middoe/tree/main/tests/ill_conditioned_paper).
   Each notebook is tied to the MIDDoE version it was written for (1.0.0 or 1.1.0), shown on the
   tutorials page; later versions come with their own.
-- **Ill-conditioned and sloppy systems:** [the ORB and SEM design criteria](https://middoe.readthedocs.io/en/latest/ug_illcond.html),
+- **Ill-conditioned and sloppy systems:** [the ORB and SEM design criteria](https://middoe.readthedocs.io/en/latest/ug_reference.html#pp-illcond),
   how to choose a criterion when some parameters are barely informed by the data, and the run-time
   log of a design search.
 

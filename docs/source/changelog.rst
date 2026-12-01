@@ -1,6 +1,25 @@
 Changelog
 =========
 
+1.1.1
+-----
+
+Documentation; the code is the same as 1.1.0 apart from the ``mbdoe_pp`` docstring. The 1.1.0
+notebooks are unchanged and stay tied to 1.1.0.
+
+- The design for ill-conditioned systems is part of the MBDoE-PP documentation instead of a page of its
+  own: the theory (ill-conditioning, ORB, SEM, cost) in :ref:`pp-illcond`, the choice of a criterion in
+  the *Design* tab of :ref:`choosing-settings`, the options in the ``des_opt`` notes of the
+  :doc:`ug_reference`, and the run-time log in :ref:`convrep-log`. The old page address redirects there.
+- One style for the MIDDoE name and its versions everywhere in the documentation: the same font and
+  colour, used for nothing else.
+- ORB and SEM are described with the formulation of their paper (scaled sensitivities, screening,
+  deflation, harmonic mean; eigenvalue filtering, normalisation, normalised Shannon entropy), also in the
+  ``mbdoe_pp`` docstring.
+- :doc:`ug_interactive`: ORB and SEM in the glossary and in the "Where to sample" figure (live, with
+  their own buttons and values), and a new figure, :ref:`ia-spectrum`, on the eigenvalue spectrum of
+  the Fisher matrix under D, E, ORB and SEM.
+
 1.1.0
 -----
 

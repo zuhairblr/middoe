@@ -38,7 +38,7 @@ rst_epilog = f"""
    :alt: PyPI version {release}
 """
 
-# Version tags of the notebooks (tutorials page): :md-ver:`v1.0.0`, :md-ver110:`v1.1.0`
+# MIDDoE versions written by hand, in the brand style: :md-ver:`v1.0.0` (:md-ver110: is the same role)
 rst_prolog = """
 .. role:: md-ver
    :class: md-ver md-ver-100
@@ -84,7 +84,7 @@ html_theme = 'pydata_sphinx_theme'
 html_static_path = ['_static']
 html_extra_path = ['_extra']                    # llms.txt at the site root
 templates_path = ['_templates']
-html_css_files = ['https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&display=swap',
+html_css_files = ['https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap',
                   'middoe.css', 'middoe-widgets.css']
 html_js_files = ['middoe.js', 'middoe-widgets.js']
 html_title = 'MIDDoE'

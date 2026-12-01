@@ -4,11 +4,11 @@ See the ideas at work
 =====================
 
 
-Three small experiments you can play with, each on a model simple enough to see everything at once.
+Four small experiments you can play with, each on a model simple enough to see everything at once.
 The numbers are computed live with the same formulas MIDDoE uses; the models are toys, MIDDoE does
 the same for your model with many parameters, inputs and outputs.
 
-.. grid:: 1 1 3 3
+.. grid:: 1 1 2 2
    :gutter: 2
 
    .. grid-item-card:: :octicon:`location;1.2em` Where to sample
@@ -16,7 +16,16 @@ the same for your model with many parameters, inputs and outputs.
       :link-type: ref
       :class-card: md-card
 
-      Why sampling times decide how precise the parameters are, and what D, A, E and ME optimise.
+      Why sampling times decide how precise the parameters are, and what D, A, E, ME, ORB and SEM
+      optimise.
+
+   .. grid-item-card:: :octicon:`graph;1.2em` A sloppy model
+      :link: ia-spectrum
+      :link-type: ref
+      :class-card: md-card
+
+      When some parameter directions are barely informed: the eigenvalue spectrum, and what D, E,
+      ORB and SEM do to it.
 
    .. grid-item-card:: :octicon:`git-compare;1.2em` Rival models
       :link: ia-discrim
@@ -64,6 +73,14 @@ every design criterion acts on one feature of this ellipse:
    * - ``'ME'``
      - min :math:`\mathrm{cond}\,\mathbf{M}`
      - **roundest** region (:math:`a/b` closest to 1), not necessarily small
+   * - ``'ORB'``
+     - max :math:`\psi_{ORB} = (s_1^{-1} + s_2^{-1})^{-1}`
+     - :math:`s_1`: the larger sensitivity column; :math:`s_2`: what the other adds **independently**
+       of it. Fights the **tilt** (correlation) of the region
+   * - ``'SEM'``
+     - max :math:`\psi_{SEM}`, the entropy of :math:`\lambda_i / \sum \lambda`
+     - information **evenly** spread over the directions; with two parameters that is the roundest
+       region, as ME
 
 The scale of the region is fixed (choose it under the plot), so what you see shrinking really shrinks;
 the dashed ellipse is the starting design, for comparison.
@@ -87,11 +104,76 @@ the dashed ellipse is the starting design, for comparison.
   long axis slightly; ME moves them to about t = 1.1 and makes the region the roundest
   (:math:`a/b` 3.3 instead of 3.9) but *larger* (about 400 %²). The same data, four different ideas of
   "best".
+- Press **ORB**: the early samples go to about t = 1.4 and 1.9, between D and E. The region is almost
+  as small as D's (about 355 %²) and less tilted (ρ about −0.67 instead of −0.71): ORB rewards what
+  each parameter adds that the other cannot imitate. **SEM** gives the same design as ME here; the two
+  differ when there are more than two parameters (next figure).
 
-In MIDDoE: ``des_opt['pp_ob']`` chooses the criterion (``'D'``, ``'A'``, ``'E'``, ``'ME'``);
+In MIDDoE: ``des_opt['pp_ob']`` chooses the criterion (``'D'``, ``'A'``, ``'E'``, ``'ME'``, and
+``'ORB'``, ``'SEM'`` for :ref:`ill-conditioned problems <pp-illcond>`, see the next figure);
 ``system['tvo'][y]['sp']`` sets the number of samples and ``'offt'`` the minimum gap. The
 sensitivities and :math:`\mathbf{M}` are computed by finite differences on your model. See
 :ref:`choosing-settings` (Design tab).
+
+.. _ia-spectrum:
+
+A sloppy model: when some directions are barely informed
+--------------------------------------------------------
+
+The model is :math:`y = a_1 e^{-k_1 t} + a_2 e^{-k_2 t}`: two exponentials, four parameters, a classic
+**sloppy** model. Its Fisher information :math:`\mathbf{M}` has four eigenvalues, one per direction of
+the (scaled) parameter space. When they span many orders of magnitude the problem is
+**ill-conditioned**: the condition number :math:`\kappa = \lambda_{\max}/\lambda_{\min}` is large, and
+some combinations of parameters are pinned down while others are barely seen. The figure shows the
+eigenvalues (log scale), their shares :math:`\lambda_i / \sum\lambda` and the value of each criterion
+for the current six samples.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 14 40 46
+
+   * - ``pp_ob``
+     - optimises
+     - for the spectrum
+   * - ``'D'``
+     - :math:`\log\det\mathbf{M} = \sum \log\lambda_i`
+     - the most total information, mostly in the directions already well known
+   * - ``'E'``
+     - :math:`\lambda_{\min}`
+     - lifts the weakest eigenvalue, at some cost in total information
+   * - ``'ORB'``
+     - :math:`\psi_{ORB} = \big(\sum_k s_k^{-1}\big)^{-1}`, the harmonic mean of the orthogonal
+       contributions of the scaled sensitivity columns (deflation in order of size)
+     - the weakest *independent* contribution drives the design; no Fisher matrix is needed
+   * - ``'SEM'``
+     - :math:`\psi_{SEM} = H(\boldsymbol{\rho}) / \log n_{\text{eff}}`, the normalised entropy of the
+       shares :math:`\rho_i`
+     - spreads the information over the directions; no inverse needed
+
+.. raw:: html
+
+   <div class="mdw" data-widget="spectrum"></div>
+
+.. rubric:: Try this
+
+- At the start all six samples are early: the slow exponential is hardly seen, :math:`\kappa` is about
+  :math:`10^{4.7}` and the largest direction holds about 91 % of the information.
+- Press **D**: one sample moves to the very start and two to about t = 6; :math:`\kappa` drops to about
+  :math:`10^{3.2}` and log det rises from 21 to 25. **E** puts three samples late (t ≈ 8) for the
+  largest :math:`\lambda_{\min}`.
+- Press **ORB**: a design close to D's, with the largest :math:`\psi_{ORB}`: its smallest orthogonal
+  contribution :math:`s_4` is larger than under D. The :math:`s_k` row shows the order in which the
+  deflation picked the parameters.
+- Press **SEM**: the shares of the first two directions even out (entropy 0.40 against 0.32 for D),
+  but the smallest eigenvalue stays tiny and :math:`\kappa` grows. SEM balances the spectrum as a whole
+  and does not target the single weakest direction; case study 1 of the ORB/SEM paper shows the same
+  (its Fig. 3d), where SEM still estimated the weakest parameter well because several directions add
+  up along it.
+
+In MIDDoE: ``des_opt['pp_ob'] = 'ORB'`` or ``'SEM'``; the theory is in :ref:`pp-illcond`, when to use
+which in :ref:`choosing-settings` (*Design* tab). ``des_opt['conv_rep'] = True`` logs these same
+quantities (κ, log det, eigenvalues, shares) at every iteration of a real design search
+(:ref:`convrep-log`).
 
 .. _ia-discrim:
 

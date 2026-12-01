@@ -118,7 +118,7 @@ Four dictionaries hold everything. Open one to see what it contains; the
       .. code-block:: python
 
          des_opt = {
-             'pp_ob': 'D',            # precision: 'D', 'A', 'E', 'ME'
+             'pp_ob': 'D',            # precision: 'D', 'A', 'E', 'ME', 'ORB', 'SEM'
              'md_ob': 'BFF',          # discrimination: 'BFF', 'HR'
              'meth': 'PS', 'eps': 1e-5,
              'itr': {'pps': 100, 'maxpp': 100, 'tolpp': 1, 'maxmd': 5, 'tolmd': 1},

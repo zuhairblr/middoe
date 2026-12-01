@@ -198,35 +198,56 @@ section#middoe > p:has(> a > img[alt="PyPI version"]) { text-align: center; }
 .sd-card.md-feature .sd-card-title svg { display: block; margin: 0 0 .5rem; width: 1.9em; height: 1.9em; }
 .md-round .highlight pre { font-size: .84rem; }
 
-/* ---------- version tags of the notebooks (tutorials page) ----------
-   A section marked ".. rst-class:: md-v100" / "md-v110" gets its version to the left of its title;
-   :md-ver:`...` / :md-ver110:`...` write the same tag inline. */
+/* ---------- the MIDDoE brand: the name and its versions ----------
+   One font and one colour for "MIDDoE" and every MIDDoE version, wherever they appear, and for
+   nothing else. middoe.js wraps them in the page text (.md-brand / .md-ver); :md-ver:`v1.1.0` writes
+   a version by hand; ".. rst-class:: md-v100" / "md-v110" on a section puts its version to the left
+   of its title (tutorials page). */
+:root {
+  --md-brand-a: #d9480f;   /* light theme: deep orange ... */
+  --md-brand-b: #c2255c;   /* ... to crimson */
+  --md-brand-ring: rgba(194, 37, 92, 0.38);
+  --md-brand-soft: rgba(217, 72, 15, 0.07);
+}
+html[data-theme="dark"] {
+  --md-brand-a: #ff8f5a;
+  --md-brand-b: #ff6fae;
+  --md-brand-ring: rgba(255, 111, 174, 0.45);
+  --md-brand-soft: rgba(255, 143, 90, 0.10);
+}
+.md-brand,
+.md-ver,
+section.md-v100 > :is(h2, h3, h4)::before,
+section.md-v110 > :is(h2, h3, h4)::before {
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  background-image: linear-gradient(100deg, var(--md-brand-a) 0%, var(--md-brand-b) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  white-space: nowrap;
+}
+/* a version is a small capsule: same font and colour, a thin ring of the brand colour */
 .md-ver,
 section.md-v100 > :is(h2, h3, h4)::before,
 section.md-v110 > :is(h2, h3, h4)::before {
   display: inline-block;
-  font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-weight: 700;
-  font-size: 0.62em;
-  line-height: 1.5;
-  letter-spacing: 0.03em;
-  padding: 0.05em 0.55em;
-  border-radius: 0.4em;
-  color: #fff;
-  vertical-align: 0.18em;
-  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  padding: 0 0.45em;
+  border-radius: 0.45em;
+  box-shadow: inset 0 0 0 1.5px var(--md-brand-ring);
+  background-color: var(--md-brand-soft);
+  line-height: 1.45;
 }
-.md-ver { font-size: 0.8em; vertical-align: 0.05em; }
-section.md-v100 > :is(h2, h3, h4)::before { content: 'v1.0.0'; margin-right: 0.65em; }
-section.md-v110 > :is(h2, h3, h4)::before { content: 'v1.1.0'; margin-right: 0.65em; }
-.md-ver-100, section.md-v100 > :is(h2, h3, h4)::before { background: #55657a; }
-.md-ver-110, section.md-v110 > :is(h2, h3, h4)::before {
-  background: linear-gradient(135deg, #2a78d6 0%, #7a4fd8 100%);
-  box-shadow: 0 1px 6px rgba(122, 79, 216, 0.35);
+.md-ver { font-size: 0.92em; }
+section.md-v100 > :is(h2, h3, h4)::before,
+section.md-v110 > :is(h2, h3, h4)::before { font-size: 0.66em; margin-right: 0.6em; vertical-align: 0.16em; }
+section.md-v100 > :is(h2, h3, h4)::before { content: 'v1.0.0'; }
+section.md-v110 > :is(h2, h3, h4)::before { content: 'v1.1.0'; }
+/* a thin stripe in the brand colour on the left of each example */
+section.md-v100 > .md-tut, section.md-v110 > .md-tut {
+  border-left: 3px solid transparent; padding-left: 0.6rem;
+  border-image: linear-gradient(180deg, var(--md-brand-a), var(--md-brand-b)) 1;
 }
-html[data-theme="dark"] .md-ver-100,
-html[data-theme="dark"] section.md-v100 > :is(h2, h3, h4)::before { background: #6b7c92; }
-/* a thin stripe on the left of each example in its version's colour */
-section.md-v100 > .md-tut, section.md-v110 > .md-tut { border-left: 3px solid transparent; padding-left: 0.6rem; }
-section.md-v100 > .md-tut { border-left-color: rgba(85, 101, 122, 0.45); }
-section.md-v110 > .md-tut { border-image: linear-gradient(180deg, #2a78d6, #7a4fd8) 1; }

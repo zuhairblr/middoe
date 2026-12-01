@@ -286,3 +286,14 @@ table.mdw-xl { border-collapse: collapse; font-size: .76rem; font-variant-numeri
 .mdw-tutui .mdw-seg button { font-size: .72rem; padding: .16rem .5rem; white-space: nowrap; }
 .mdw-tutui .mdw-seg-l { font-size: .7rem; }
 .mdw-expbox.mdw-on { fill: rgba(42, 120, 214, .14); stroke: var(--mdw-c1); }
+
+/* ORB / SEM in the sampling figure; the spectrum figure */
+.mdw-egeo[data-crit="ORB"] .mdw-ell { stroke-width: 3.2; stroke: var(--mdw-c2); }
+.mdw-egeo[data-crit="SEM"] .mdw-major, .mdw-egeo[data-crit="SEM"] .mdw-minor { stroke-width: 3.2; opacity: 1; stroke: var(--mdw-c2); }
+.mdw-faint { opacity: .45; stroke-dasharray: 4 3; }
+.mdw-sharebox { fill: none; stroke: var(--mdw-line); }
+.mdw-share0 { fill: var(--mdw-c1); }
+.mdw-share1 { fill: var(--mdw-c2); }
+.mdw-share2 { fill: var(--mdw-c3); }
+.mdw-share3 { fill: #9b6bd6; }
+.mdw-share { stroke: var(--mdw-bg, #fff); stroke-width: 1; }

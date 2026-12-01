@@ -716,7 +716,8 @@ Ill-conditioned systems paper (2026)
 Tabrizi, Leal da Silva, Bezzo. *Two novel criteria for model-based design of experiments in
 ill-conditioned systems.* Computers & Chemical Engineering 214, 109806 (2026). The **ORB** and **SEM**
 criteria against D, E and ME, with the run-time log of every design search, in
-``tests/ill_conditioned_paper``. Background: :doc:`ug_illcond`.
+``tests/ill_conditioned_paper``. Background: :ref:`pp-illcond`; choosing a criterion:
+:ref:`choosing-settings` (*Design* tab).
 
 .. _tut-sloppy:
 

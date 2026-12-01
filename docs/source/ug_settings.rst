@@ -102,6 +102,9 @@ Five choices cover most studies; everything else can keep its default. Pick a ta
          * - ``'A'`` / ``'E'`` / ``'ME'``
            - shrinks the average variance / the worst direction / the gap between best and worst
              direction
+         * - ``'ORB'`` / ``'SEM'``
+           - lifts the weakest independent direction / spreads the information evenly over the
+             directions; for ill-conditioned problems (below)
          * - ``md_ob='BFF'``
            - separates rival models, weighted by their uncertainty (recommended)
          * - ``md_ob='HR'``
@@ -113,6 +116,47 @@ Five choices cover most studies; everything else can keep its default. Pick a ta
 
       :octicon:`play` Interactively: :ref:`what D, A and E do to the confidence region <ia-sampling>` ·
       :ref:`how a design separates rival models <ia-discrim>`
+
+      .. rubric:: Ill-conditioned or sloppy problem?
+
+      Signs: correlations near ±1, huge intervals, a small subset from ``estima``, or a condition number
+      κ of the Fisher matrix above about 10³ (``uncert`` prints it as ``cond(M)``; what it means:
+      :ref:`pp-illcond`). The guidelines of the ORB/SEM paper:
+
+      .. list-table::
+         :header-rows: 1
+         :widths: 46 54
+
+         * - Situation
+           - ``pp_ob``
+         * - κ < 10³ (well-conditioned)
+           - ``'D'``, ``'E'``, ``'ME'`` (or ``'A'``)
+         * - κ ≥ 10³, or a singular Fisher matrix
+           - ``'ORB'`` or ``'SEM'``: they never invert it
+         * - goal: **accuracy** (estimates close to the truth, small correlations)
+           - ``'ORB'``, at any noise level
+         * - goal: **as many significant parameters as possible**; or high noise
+           - ``'SEM'``
+         * - many parameters, a light model
+           - ``'ORB'`` (no Fisher matrix to build)
+
+      A workflow: (1) fix the parameters with no influence at all (``sensa``); (2) with D, E or ME,
+      screen further (``sensa``, ``estima``) until the remaining Fisher matrix is well-conditioned and
+      design for that subset (``models['mutation']``); with ORB or SEM design directly, they drop
+      uninformative directions themselves; (3) run the experiment, ``estima``, fit, and repeat.
+      ``des_opt['conv_rep'] = True`` logs what each design search did (:ref:`convrep-log`).
+
+      .. code-block:: python
+
+         des_opt = {'pp_ob': 'ORB',    # or 'SEM'
+                    'meth': 'PS', 'eps': 1e-5, 'priors': False, 'plt': True,
+                    'conv_rep': True,  # optional run-time log
+                    'itr': {'maxpp': 50, 'tolpp': 1, 'pps': 50}}
+         design = mbdoe_pp(des_opt, system, models, insilicos, round=1, num_parallel_runs=4)
+
+      Examples: tutorial :ref:`4b <tut-illcond>` :md-ver:`v1.0.0` · tutorial :ref:`4d <tut-convrep>`
+      :md-ver110:`v1.1.0` · the :ref:`case studies of the ORB/SEM paper <cs-illcond-paper>`
+      :md-ver110:`v1.1.0`
 
    .. tab-item:: :octicon:`filter` Parameters
 

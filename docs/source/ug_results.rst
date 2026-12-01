@@ -68,13 +68,62 @@ Where everything is written
    * - ``modelling/`` · ``confidence/``
      - per round: fit, residual and parity plots · 95 % confidence regions
    * - ``design/``
-     - designed experiments: figure and Excel per core (``mbdoe_pp`` also a text summary)
+     - designed experiments: figure and Excel per core (``mbdoe_pp`` also a text summary); with
+       ``conv_rep`` the :ref:`run-time log <convrep-log>` of each search
    * - ``estimability/`` · ``validation/`` · ``meshindep_plots/``
      - rCC curves · cross-validation · finite-difference step test
    * - ``iden_results.jac``
      - all rounds; reload with ``load_from_jac()``
    * - ``post_processing/``
      - the final report: plots across rounds, Excel per round, a summary
+
+.. _convrep-log:
+
+The run-time log of a design search
+-----------------------------------
+
+With ``des_opt['conv_rep'] = True``, ``mbdoe_pp`` records after every iteration of the optimiser the
+Fisher matrix (FIM) of the current best design and a probe of the objective's curvature. Each parallel
+search writes ``design/round_<rr>_<criterion>_worker_<n>.xlsx``; it works with every criterion.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 18 60
+
+   * - Sheet
+     - One row per
+     - Columns
+   * - ``Summary``
+     - file
+     - round, criterion, worker, final objective, number of records
+   * - ``Convergence``
+     - iteration
+     - ``best_obj`` (the minimised value, i.e. minus the criterion), ``condition_number``,
+       ``effective_rank``, ``min_eigenvalue``, ``max_eigenvalue``, ``log_det_fim``, ``trace_fim``,
+       ``trace_inv_fim``, ``eigval_gini``, ``info_frac_top1`` / ``info_frac_top3`` (share of the
+       largest one / three eigenvalues), the eigenvalues ``param_<k>_eigenvalue``
+   * - ``ORB_SEM_Metrics``
+     - iteration
+     - criterion-specific values (e.g. ``orb_cond_scaled``, the entropy terms of SEM)
+   * - ``Non_Convexity``
+     - iteration
+     - a finite-difference probe of the curvature of the objective around the current design
+   * - ``FIM_Eigen_Directions``
+     - iteration × direction
+     - eigenvalue, eigenvector, its components per parameter and, when ``insilicos['theta']`` is given
+       to ``mbdoe_pp``, its angle to the direction from the guess to the true parameters
+
+.. code-block:: python
+
+   import numpy as np, pandas as pd
+   conv = pd.read_excel('design/round_01_ORB_worker_0.xlsx', sheet_name='Convergence')
+   eig = conv.filter(regex=r'^param_\d+_eigenvalue$').to_numpy(float)       # the FIM eigenvalues
+   shares = np.sort(eig, axis=1)[:, ::-1] / eig.sum(axis=1, keepdims=True)   # lambda_i / sum
+   conv[['generation', 'condition_number', 'log_det_fim']].plot(x='generation', logy=True)
+
+A falling condition number means the search is making the design better conditioned; even shares mean
+the information is balanced over the parameter directions; flat curves over the last iterations mean
+more iterations would not help. Tutorial :ref:`4d <tut-convrep>` plots all of it.
 
 .. _pitfalls:
 

@@ -118,14 +118,6 @@ Where to go
       The ideas behind MIDDoE, interactive figures that show them at work, and how the package is
       organised.
 
-   .. grid-item-card:: :octicon:`graph;1.3em` Ill-conditioned and sloppy systems
-      :link: ug_illcond
-      :link-type: doc
-      :class-card: md-card
-
-      When some parameters are barely informed by the data: the ORB and SEM design criteria, how to
-      choose a criterion, and the run-time log of a design search. :md-ver110:`v1.1.0`
-
    .. grid-item-card:: :octicon:`code;1.3em` API reference
       :link: api
       :link-type: doc
@@ -139,7 +131,6 @@ Where to go
 
    user_guide
    concepts
-   ug_illcond
    tutorials
    api
    changelog
@@ -148,7 +139,7 @@ Cite MIDDoE
 -----------
 
 MIDDoE implements the methods of the MIDDoE paper and goes beyond it, for example with the ORB and
-SEM design criteria for ill-conditioned systems (:doc:`ug_illcond`), FIM spectral metrics and the
+SEM design criteria for ill-conditioned systems (:ref:`pp-illcond`), FIM spectral metrics and the
 MBDoE Excel and text reports (see the :doc:`api`).
 If you use it in your research, please cite:
 

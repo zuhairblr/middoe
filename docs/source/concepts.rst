@@ -74,7 +74,10 @@ Glossary
 
       MBDoE-PP
          Plans the experiment that shrinks the parameter uncertainty most (``mbdoe_pp``); criteria
-         D (usual), A, E, ME.
+         D (usual), A, E, ME; ORB and SEM when the problem is ill-conditioned.
+      Ill-conditioned, sloppy
+         Some parameter combinations are well informed and others almost not at all: the Fisher
+         matrix has a large condition number κ. See :ref:`pp-illcond`.
       MBDoE-MD
          Plans the experiment where rival models disagree most (``mbdoe_md``); HR on the difference
          alone, BFF also weighing the uncertainty.

@@ -484,6 +484,8 @@ Notes on ``des_opt``:
   rejected. Settings that cannot all be met stop with a message naming the input or output.
 - **Design space.** Every ``tvi``/``tii`` input needs ``min <= max`` and ``max > 0`` (the design
   works on values divided by ``max``).
+- **ORB and SEM.** ``pp_ob='ORB'`` or ``'SEM'`` take the same keys as the other criteria and never invert the FIM, so they also work when it is singular (theory: :ref:`pp-illcond`; when to use them: :ref:`choosing-settings`, *Design* tab).
+- **Run-time log.** ``conv_rep=True`` (default ``False``) records the FIM of the current best design after every optimiser iteration, for any criterion, in ``design/round_<rr>_<criterion>_worker_<n>.xlsx``; the sheets are described in :ref:`convrep-log`. It costs about as many model evaluations as the design itself. ``mbdoe_pp(des_opt, system, models, insilicos, round=..)`` with ``insilicos['theta']`` also logs the angle between each FIM eigen-direction and the true parameters; ``insilicos`` never changes the design.
 - **Plots.** Every core saves its design figure in ``./design/`` (one panel per output with the sampling points on the predicted curve, one per input with its switching times). With ``des_opt['plt'] = True`` the figure of the selected (best) core is also displayed once the design is finished.
 
 **Calibration Dictionary Definition**
@@ -970,14 +972,169 @@ MBDoE-PP aims to minimise parameter uncertainty by reducing the size of the conf
      - Ensure uniform precision across parameters by minimising the condition number of the :math:`\mathbf{V}(\boldsymbol{\theta}, \mathbf{U}, \mathbf{w})`
      - :math:`\Phi_{ME} = \kappa(\mathbf{V}(\boldsymbol{\theta}, \mathbf{U}, \mathbf{w}))`
    * - ORB
-     - Maximise the harmonic mean of the independent contributions :math:`s_k` of the parameters (the residual norms of the orthogonalisation of the sensitivity columns); no FIM is formed
-     - :math:`\psi_{ORB} = n_{\text{eff}} \big/ \sum_k s_k^{-1}` (maximised)
+     - Maximise the harmonic mean of the orthogonal contributions :math:`s_k` of the parameter directions (the residual norms of the deflation of the scaled sensitivity columns); no FIM is formed
+     - :math:`\psi_{ORB} = \big(\sum_k s_k^{-1}\big)^{-1}` (maximised)
    * - SEM
      - Maximise the normalised Shannon entropy of the eigenvalue shares :math:`\rho_i = \lambda_i / \sum_k \lambda_k` of the FIM
-     - :math:`\psi_{SEM} = -\sum_i \rho_i \log \rho_i \big/ \log n_{\text{eff}}` (maximised)
+     - :math:`\psi_{SEM} = H(\boldsymbol{\rho}) \big/ \log n_{\text{eff}}`, :math:`H = -\sum_i \rho_i \log \rho_i` (maximised)
 
-ORB and SEM are for ill-conditioned and sloppy systems; their algorithms, the guidelines for choosing a
-criterion and the run-time log (``conv_rep``) are on :doc:`ug_illcond`.
+ORB and SEM do not invert the Fisher matrix; they are meant for ill-conditioned and sloppy systems
+(below). How to choose among all six criteria: :ref:`choosing-settings`, *Design* tab.
+
+.. _pp-illcond:
+
+Ill-conditioned and sloppy systems
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+ORB and SEM, the run-time log and the ``insilicos`` argument of ``mbdoe_pp`` are in MIDDoE
+:md-ver:`v1.0.0`; their documentation, tutorial 4d and the case studies of the paper below came with
+:md-ver110:`v1.1.0`. This part of MIDDoE grows over the 1.x releases toward the stable
+:md-ver110:`2.0.0`. The methods are those of Tabrizi, Z., Leal da Silva, W.R., & Bezzo, F. (2026).
+Two novel criteria for model-based design of experiments in ill-conditioned systems. *Computers &
+Chemical Engineering*, 214, 109806. https://doi.org/10.1016/j.compchemeng.2026.109806
+
+Write the eigenvalues of the Fisher information matrix (FIM) :math:`\mathbf{H}_\theta` as
+:math:`\lambda_1 \ge \dots \ge \lambda_{N_\theta}`. Each eigenvalue is the information along one
+direction of the parameter space; its eigenvector says which combination of parameters that direction is.
+
+* The **condition number** :math:`\kappa = \lambda_{\max} / \lambda_{\min}` measures the imbalance. Below
+  about :math:`10^3` the FIM is well-conditioned; above it the problem is **ill-conditioned**; when
+  some :math:`\lambda` are numerically zero the FIM is singular, :math:`\kappa = \infty`.
+* A model is **sloppy** when its eigenvalues spread over more than three orders of magnitude: a few
+  *stiff* combinations are pinned down, many *sloppy* ones can change a lot without changing the
+  outputs. A sloppy model can be structurally identifiable and still practically inestimable.
+
+Symptoms in MIDDoE: correlations close to :math:`\pm 1` and huge confidence intervals in ``uncert``, a
+small estimable subset in ``estima``, and D-, A-, E- or ME-optimal designs that keep improving the
+parameters that are already well known. D, A and ME need :math:`\mathbf{H}_\theta^{-1}` or a
+non-singular :math:`\mathbf{H}_\theta` in effect (``'A'`` rejects :math:`\kappa \ge 10^{12}`); E stays
+defined, but with :math:`\lambda_{\min} \approx 0` it gives the search no direction to improve.
+
+Both criteria act on the information structure of a design without excluding parameters or changing
+coordinates: ORB on the sensitivity matrix, SEM on the eigenvalue spectrum of the FIM.
+
+.. _pp-orb:
+
+ORB: orthogonal residual balancing
+''''''''''''''''''''''''''''''''''
+
+Let :math:`\mathbf{Q} \in \mathbb{R}^{N_{tsp} \times N_\theta}` be the local sensitivity matrix of all
+measured responses at all :math:`N_{tsp}` sampling points, with elements :math:`q_{ij}`. To account
+for the parameter uncertainty and the measurement noise it is scaled to :math:`\mathbf{Q}^s`:
+
+.. math::
+
+   q^s_{ij} = q_{ij} \, \frac{\sigma_{\theta_j}}{\sigma_{y_i}}
+
+where :math:`\sigma_{y_i}` is the standard deviation of the measurement error of the :math:`i`-th
+output and :math:`\sigma_{\theta_j}` the prior uncertainty of the :math:`j`-th parameter. ORB then
+proceeds in three steps.
+
+**Step 1, column-norm screening.** For each parameter the Euclidean norm of its column,
+
+.. math::
+
+   \lVert \mathbf{q}^s_j \rVert_2 = \Big( \sum_{i=1}^{N_{tsp}} (q^s_{ij})^2 \Big)^{1/2},
+
+is computed, and the columns with a norm below :math:`\varepsilon_{\text{machine}}` are removed: what
+remains is distinguishable from numerical noise. :math:`J` is the set of the
+:math:`N_{\theta,scr}` retained columns and :math:`\mathbf{Q}^s_{scr}` the matrix they form. If
+:math:`N_{\theta,scr} = 0` the design is non-informative and :math:`\psi_{ORB} = 0`.
+
+**Step 2, deflation-based orthogonalisation.** The first direction is the column with the largest norm,
+
+.. math::
+
+   j_1 = \arg\max_{j \in J} \lVert \mathbf{q}^s_j \rVert_2, \qquad \mathbf{P}_1 = \big[\mathbf{q}^s_{j_1}\big].
+
+With :math:`k` directions selected, :math:`\mathbf{P}_k = [\mathbf{q}^s_{j_1}, \dots, \mathbf{q}^s_{j_k}]`,
+every column is projected onto their span and the residual is what it adds independently:
+
+.. math::
+
+   \hat{\mathbf{Q}}^s_k = \mathbf{P}_k \big(\mathbf{P}_k^\top \mathbf{P}_k\big)^{-1} \mathbf{P}_k^\top \mathbf{Q}^s_{scr},
+   \qquad
+   \mathbf{R}_k = \mathbf{Q}^s_{scr} - \hat{\mathbf{Q}}^s_k .
+
+The next direction is the column with the largest residual norm,
+:math:`j_{k+1} = \arg\max_{j \in J} \lVert \mathbf{r}_{k,j} \rVert_2`, and the loop repeats for
+:math:`k = 1, 2, \dots, N_{\theta,scr}` until every informative direction has been taken or
+:math:`\mathbf{P}_k^\top \mathbf{P}_k` becomes numerically singular. Where the orthogonalisation-based
+ranking of an estimability analysis keeps only the order, ORB keeps the residual norms: the orthogonal
+contribution of the :math:`k`-th selected direction,
+
+.. math::
+
+   s_k = \lVert \mathbf{r}_{k-1, j_k} \rVert_2 ,
+
+measures the independent information it brings once the directions already selected are accounted for.
+
+**Step 3, the ORB criterion.** The contributions are aggregated with the harmonic mean, which the
+smallest terms dominate:
+
+.. math::
+
+   \psi_{ORB} = \Big( \sum_{k=1}^{N_{\theta,scr}} s_k^{-1} \Big)^{-1}
+
+The design maximises :math:`\psi_{ORB}`. A design in which at least one independent direction stays
+weakly informed (a small :math:`s_k`) is penalised, so the search strengthens poorly informed
+directions and makes the parameter sensitivities linearly independent, which reduces collinearity.
+
+.. _pp-sem:
+
+SEM: spectral entropy maximisation
+''''''''''''''''''''''''''''''''''
+
+SEM works on the eigenvalue spectrum of the FIM :math:`\mathbf{H}_\theta \in \mathbb{R}^{N_\theta \times N_\theta}`
+and promotes an even distribution of the information over the identifiable parameter directions.
+
+**Step 1, eigenvalues.** If :math:`\operatorname{tr}(\mathbf{H}_\theta) \le \varepsilon_{\text{machine}}` the
+design is uninformative and :math:`\psi_{SEM} = 0`; otherwise the eigenvalues
+:math:`\{\lambda_i\}_{i=1}^{N_\theta}` of :math:`\mathbf{H}_\theta` are computed.
+
+**Step 2, filtering.** Only the strictly positive eigenvalues above the threshold are kept,
+
+.. math::
+
+   \lambda_i^+ = \lambda_i \;\text{ such that }\; \lambda_i > \varepsilon_{\text{machine}}, \qquad i = 1, \dots, n_{\text{eff}},
+
+where :math:`n_{\text{eff}}` is the effective spectral dimension. If :math:`n_{\text{eff}} = 0` the
+design is non-informative and :math:`\psi_{SEM} = 0`.
+
+**Step 3, normalisation.** The retained eigenvalues form a discrete probability distribution over the
+parameter-space directions:
+
+.. math::
+
+   \rho_i = \frac{\lambda_i^+}{\sum_{k=1}^{n_{\text{eff}}} \lambda_k^+}, \qquad \sum_{i=1}^{n_{\text{eff}}} \rho_i = 1 .
+
+**Step 4, Shannon entropy** of the normalised spectrum, with a small stabiliser :math:`\delta` against
+:math:`\log 0`:
+
+.. math::
+
+   H(\boldsymbol{\rho}) = -\sum_{i=1}^{n_{\text{eff}}} \rho_i \log(\rho_i + \delta) .
+
+**Step 5, the SEM criterion.** The entropy is largest for the uniform distribution
+:math:`\rho_i = 1/n_{\text{eff}}`, :math:`H(\boldsymbol{\rho})_{\max} = \log n_{\text{eff}}`, and the
+criterion is the normalised entropy:
+
+.. math::
+
+   \psi_{SEM} = \frac{H(\boldsymbol{\rho})}{H(\boldsymbol{\rho})_{\max}} \in [0, 1] .
+
+Values close to 1 mean the information is spread evenly over the identifiable directions; small values
+mean it is concentrated in a few dominant ones. SEM does not control how the rebalanced eigenvalues
+redistribute the correlations between individual parameters, and the eigenvector of the weakest
+direction need not point along one parameter: several directions can add up to the information on a
+parameter (case study 1 of the paper, Fig. 7, and tutorial :ref:`4d <tut-convrep>`).
+
+**Computational effort.** D, E, ME and SEM cost
+:math:`\mathcal{O}\big((1 + n_\theta) C_{sim} + n_\theta^2 n_{obs} + n_\theta^3\big)` per design and ORB
+:math:`\mathcal{O}\big((1 + n_\theta) C_{sim} + n_\theta^2 n_{obs}\big)`, since it never builds the FIM
+(:math:`C_{sim}` is the cost of one simulation, :math:`n_{obs}` the number of observations). With an
+expensive model the :math:`(1 + n_\theta)` simulations for the sensitivities dominate and all criteria
+cost the same; with a light model and many parameters ORB is cheaper.
 
 
 Estimability Analysis

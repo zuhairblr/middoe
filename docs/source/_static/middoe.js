@@ -31,3 +31,43 @@ document.addEventListener('click', function (e) {
     b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy'; }, 1400);
   });
 });
+
+// The MIDDoE brand: wrap "MIDDoE" and MIDDoE versions (1.1.0, v1.1.0) in the page text so they share one
+// font and colour (middoe.css, .md-brand / .md-ver). Code, maths, figures and form fields are left alone.
+(function () {
+  var SKIP = /^(CODE|PRE|KBD|SAMP|SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION|SVG|MATH|TITLE|BUTTON)$/;
+  var SKIP_CLASS = /(^|\s)(md-brand|md-ver|math|MathJax|mjx-|headerlink|highlight|mdw|md-install)/;
+  var RX = /\bMIDDoE\b|(?<![\w.])v?\d+\.\d+\.\d+(?![\w.])/g;
+  function skip(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentNode) {
+      if (SKIP.test(n.nodeName.toUpperCase()) || SKIP_CLASS.test(n.getAttribute('class') || '') ||
+          n.tagName.toLowerCase().indexOf('mjx') === 0) return true;
+    }
+    return false;
+  }
+  function brand(root) {
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: function (t) {
+        RX.lastIndex = 0;
+        return RX.test(t.nodeValue) && !skip(t.parentNode) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      }
+    });
+    var nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(function (t) {
+      var s = t.nodeValue, frag = document.createDocumentFragment(), last = 0, m;
+      RX.lastIndex = 0;
+      while ((m = RX.exec(s))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(s.slice(last, m.index)));
+        var span = document.createElement('span');
+        span.className = m[0] === 'MIDDoE' ? 'md-brand' : 'md-ver';
+        span.textContent = m[0];
+        frag.appendChild(span);
+        last = m.index + m[0].length;
+      }
+      if (last < s.length) frag.appendChild(document.createTextNode(s.slice(last)));
+      t.parentNode.replaceChild(frag, t);
+    });
+  }
+  document.addEventListener('DOMContentLoaded', function () { brand(document.body); });
+})();

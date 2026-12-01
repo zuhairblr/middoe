@@ -19,7 +19,7 @@ Main functions, in workflow order: `middoe.sc_sensa.sensa`, `middoe.krnl_expera.
 - [Configuration reference](https://middoe.readthedocs.io/en/latest/ug_reference.html): every key of every dictionary, the data file and the model file
 - [API reference](https://middoe.readthedocs.io/en/latest/api.html): every function and argument
 - [Key ideas](https://middoe.readthedocs.io/en/latest/concepts.html): the concepts, with interactive figures
-- [Ill-conditioned and sloppy systems](https://middoe.readthedocs.io/en/latest/ug_illcond.html): the ORB and SEM design criteria (no FIM inversion), guidelines for choosing a criterion, and the run-time log of a design search (`des_opt['conv_rep']`)
+- [Ill-conditioned and sloppy systems](https://middoe.readthedocs.io/en/latest/ug_reference.html#pp-illcond): the ORB and SEM design criteria (no FIM inversion), guidelines for choosing a criterion, and the run-time log of a design search (`des_opt['conv_rep']`)
 
 ## Tutorials
 

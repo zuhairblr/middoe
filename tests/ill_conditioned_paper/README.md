@@ -28,5 +28,7 @@ multi-start fits), which take hours on a many-core PC. Case study 1 works in one
 case study 2 writes next to the notebook, so copy its folder once per pairing to compare them.
 
 Background, the algorithms of ORB and SEM, guidelines for choosing a criterion and the layout of the
-run-time log: [Ill-conditioned and sloppy systems](https://middoe.readthedocs.io/en/latest/ug_illcond.html).
+run-time log: [Ill-conditioned and sloppy systems](https://middoe.readthedocs.io/en/latest/ug_reference.html#pp-illcond) (theory), the *Design* tab of
+[Choose the settings](https://middoe.readthedocs.io/en/latest/ug_settings.html) (which criterion) and
+[the run-time log](https://middoe.readthedocs.io/en/latest/ug_results.html#convrep-log).
 A shorter introduction to the log is tutorial `tests/tutorials/04_design_precision/d_orb_sem_convergence`.
