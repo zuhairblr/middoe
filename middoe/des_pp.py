@@ -61,9 +61,9 @@ def mbdoe_pp(
 
             * 'ME': ME-optimality (Modified E-optimality) - Reduces the disparity between the most and least identifiable directions in parameter space. Promotes uniform precision distribution and avoids elongated confidence ellipsoids. Advantages: Enhanced robustness, uniform precision across parameters. Disadvantages: Sensitive to ill-conditioning for poorly observable parameters.
 
-            * 'ORB': Orthogonal Residual Balancing - Focuses on increasing the infromation content on poor directions in a harmonic way. Advantages: Directly targets parameter estimability. Disadvantages: May neglect overall precision, can be computationally demanding due to non-convexity.
+            * 'ORB': Orthogonal Residual Balancing - Orthogonalises the sensitivity columns one by one (QR with column pivoting, as in estimability ranking) and maximises the harmonic mean of their independent contributions, so the weakest independent parameter direction dominates. No FIM is formed or inverted. Advantages: suited to ill-conditioned or singular problems; reduces collinearity and gives accurate estimates. Disadvantages: does not maximise the total information. See Tabrizi, Leal da Silva and Bezzo (2026), Comput. Chem. Eng. 214, 109806.
 
-            * 'SEM': Spectral Entropy Maximization - Uses a Shannon Entropy-inspired approach to maximise the entropy of the normalised FIM, promoting a uniform distribution of information across parameters. Advantages: Encourages balanced parameter precision, robust to scaling issues. Disadvantages: Computationally intensive for each iteration.
+            * 'SEM': Spectral Entropy Maximisation - Maximises the normalised Shannon entropy of the FIM eigenvalue shares lambda_i / sum(lambda) (eigenvalues below machine precision are ignored), so the information is spread evenly over the parameter directions; 1 means all directions equally informed. No inversion. Advantages: suited to ill-conditioned or singular problems; most significant parameters, robust at high noise. Disadvantages: does not control which parameters end up correlated. Same reference.
 
         - 'itr' : dict
             Iteration controls with keys 'maxpp' (int, number of generations for DE or iterations for PS; with 'DEPS', DE runs maxpp//2 generations, then PS maxpp iterations), 'tolpp' (float, required, kept for compatibility; no effect, since every design the search tries meets the design constraints), 'pps' (int, DE population size; not used by 'PS').
@@ -81,9 +81,12 @@ def mbdoe_pp(
             Add the prior information inv(V) from models['V_matrix'] to the FIM (default False, as in paper eq. 4 where the prior term is neglected). V is converted from physical to normalised units, V_x = V / outer(theta, theta). Without a V for the model no prior is added.
 
         - 'conv_rep' : bool, optional
-            Convergence report (default False). True records FIM metrics and a curvature probe after
-            every optimiser iteration and exports them to Excel; this costs about as many extra model
-            evaluations as the optimisation itself, so it is off unless asked for.
+            Run-time log of the design search (default False). True records the FIM metrics of the
+            current best design (condition number, log det, eigenvalues and eigen-directions, ORB/SEM
+            metrics) and a curvature probe after every optimiser iteration, and exports them to
+            ``design/round_<rr>_<criterion>_worker_<n>.xlsx`` in the working folder (sheets Summary,
+            Convergence, ORB_SEM_Metrics, Non_Convexity, FIM_Eigen_Directions). This costs about as
+            many extra model evaluations as the optimisation itself, so it is off unless asked for.
 
         The dict passed in is not modified; defaults are applied to an internal copy.
 
@@ -144,7 +147,8 @@ def mbdoe_pp(
     insilicos : dict, optional
         In-silico experiment settings. When ``insilicos['theta']`` is supplied,
         it is used as the true/reference parameter vector for FIM eigen-direction
-        alignment reporting only.
+        alignment reporting only (sheet FIM_Eigen_Directions of the ``conv_rep`` log);
+        it does not change the design.
 
     round : int
         Current experimental design round (used for logging/reporting).

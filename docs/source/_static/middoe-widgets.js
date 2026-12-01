@@ -1719,6 +1719,114 @@
     };
   };
 
+  // powers of ten with superscript exponents, for log axes: 3 -> '10³', -1 -> '10⁻¹'
+  function pow10(v) { return '10' + String(v).split('').map(function (c) { return '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt('0123456789'.indexOf(c)) || (c === '-' ? '⁻' : c); }).join(''); }
+
+  // ---- 1.1.0: the run-time log of a design search (des_opt['conv_rep'])
+  KINDS.convrep = function (svg, W, H, sg, say, ui, replay) {
+    var st = { m: 'k' };
+    // illustrative curves over 12 iterations (log10 kappa, log det), the shape of the paper's Figs. 2 and 5
+    var K = { D: [5.1, 6.4, 7.2, 7.4, 7.6, 7.7, 7.7, 7.8, 7.8, 7.8, 7.8, 7.8],
+              ORB: [5.1, 4.6, 4.1, 3.8, 3.5, 3.4, 3.3, 3.2, 3.2, 3.2, 3.2, 3.2],
+              SEM: [5.1, 5.6, 5.2, 5.0, 4.9, 4.9, 4.8, 4.8, 4.8, 4.8, 4.8, 4.8] };
+    var L = { D: [37, 52, 60, 64, 66, 67, 68, 68, 68, 68, 68, 68],
+              ORB: [37, 48, 55, 60, 62, 63, 64, 64, 64, 64, 64, 64],
+              SEM: [37, 44, 50, 53, 55, 56, 56, 57, 57, 57, 57, 57] };
+    var x = scale(1, 12, 44, W - 54), ax = el('g', null, svg), y;
+    var lines = { D: el('path', { 'class': 'mdw-l1 mdw-thick' }, svg), ORB: el('path', { 'class': 'mdw-l2 mdw-thick' }, svg),
+                  SEM: el('path', { 'class': 'mdw-l3 mdw-thick' }, svg) };
+    var tags = {}; ['D', 'ORB', 'SEM'].forEach(function (c) { tags[c] = el('text', { 'class': 'mdw-tick' }, svg); txt(tags[c], c); });
+    function axes() {
+      y = st.m === 'k' ? scale(2, 9, H - 30, 18) : scale(30, 72, H - 30, 18);
+      drawAxes(ax, x, y, st.m === 'k' ? { xt: [1, 6, 12], yt: [3, 5, 7, 9], fy: pow10, xl: 'iteration', yl: 'condition number κ' }
+                                    : { xt: [1, 6, 12], yt: [40, 55, 70], xl: 'iteration', yl: 'log det FIM' });
+    }
+    axes();
+    seg(ui, [['k', 'κ'], ['l', 'log det']], st.m, function (v) { st.m = v; axes(); replay(); }, 'logged');
+    return function (t) {
+      var n = 1 + Math.floor(clamp(sg(t, 0.05, 0.8), 0, 1) * 11 + 1e-9), D = st.m === 'k' ? K : L;
+      ['D', 'ORB', 'SEM'].forEach(function (c) {
+        var p = D[c].slice(0, n).map(function (v, i) { return [x(i + 1), y(v)]; });
+        lines[c].setAttribute('d', pathD(p));
+        set(tags[c], { x: (p[p.length - 1][0] + 5).toFixed(1), y: (p[p.length - 1][1] + 4).toFixed(1) });
+      });
+      say(t < 0.8 ? 'conv_rep=True: the FIM of the best design is logged at every iteration'
+        : st.m === 'k' ? 'ORB ends best conditioned, D worst' : 'D holds the most information; ORB stays close');
+    };
+  };
+
+  // ---- 1.1.0: ill-conditioned paper, case study 1 (t-values of Tables 3 and 4, log scale)
+  KINDS.sloppy = function (svg, W, H, sg, say, ui, replay) {
+    var st = { c: 'ORB', n: '0.5' }, TREF = 2.23;
+    var T = { '0.5': { D: [3786, 344, 418, 5.77, 0.65], E: [8441, 149, 178, 5.95, 1.11], ORB: [237, 204, 4.37, 5.27, 3.96], SEM: [132, 177, 8.96, 4.74, 5.16] },
+              '5': { D: [6.82, 7.46, 0.86, 1.70, 0.18], E: [13.2, 11.0, 117, 1.15, 0.21], ORB: [12.9, 9.75, 17.1, 1.41, 0.48], SEM: [178, 45.5, 49.4, 2.29, 659] } };
+    var x0 = 50, y = scale(-1, 4, H - 30, 20);
+    drawAxes(el('g', null, svg), scale(0, 5, x0, x0 + 5 * 54), y, { xt: [], yt: [-1, 0, 1, 2, 3, 4], fy: pow10, yl: 't-value' });
+    var ly = y(Math.log10(TREF));
+    el('line', { x1: x0, x2: x0 + 270, y1: ly, y2: ly, 'class': 'mdw-zero' }, svg);
+    txt(el('text', { x: x0 + 270, y: ly - 4, 'text-anchor': 'end', 'class': 'mdw-tick' }, svg), 't ref 2.23');
+    var bars = [0, 1, 2, 3, 4].map(function (i) {
+      var xx = x0 + 12 + i * 54;
+      txt(el('text', { x: xx + 15, y: H - 14, 'text-anchor': 'middle', 'class': 'mdw-tick' }, svg), 'θ' + (i + 1));
+      return el('rect', { x: xx + 5, width: 20, rx: 4, 'class': 'mdw-sobol' }, svg);
+    });
+    var lab = el('text', { x: W - 8, y: 14, 'text-anchor': 'end', 'class': 'mdw-label' }, svg);
+    seg(ui, [['D', 'D'], ['E', 'E'], ['ORB', 'ORB'], ['SEM', 'SEM']], st.c, function (v) { st.c = v; replay(); }, 'criterion');
+    seg(ui, [['0.5', '0.5 %'], ['5', '5 %']], st.n, function (v) { st.n = v; replay(); }, 'noise');
+    return function (t) {
+      var q = sg(t, 0.1, 0.6), v = T[st.n][st.c], ok = 0;
+      bars.forEach(function (b, i) {
+        var lv = -1 + (Math.log10(v[i]) + 1) * q, a = y(Math.max(lv, -1)), bot = y(-1);
+        set(b, { y: a.toFixed(1), height: Math.max(1, bot - a).toFixed(1), opacity: v[i] >= TREF || q < 1 ? 1 : 0.35 });
+        if (v[i] >= TREF) ok++;
+      });
+      txt(lab, q < 1 ? 'one designed experiment…' : ok + ' of 5 significant');
+      say(t < 0.6 ? 'mbdoe_pp (' + st.c + '), one experiment, ' + st.n + ' % noise, then the fit'
+        : ok === 5 ? st.c + ' estimates all five parameters' : st.c + ' leaves ' + (5 - ok) + ' below the reference t-value (faded)');
+    };
+  };
+
+  // ---- 1.1.0: ill-conditioned paper, case study 2 (two stages, then estimability; Table 7)
+  KINDS.twostage = function (svg, W, H, sg, say, ui, replay) {
+    var st = { p: 'ORB+ORB' };
+    // per parameter theta3..theta6: 2 = significant, 1 = estimable but not significant, 0 = not estimable
+    var R = { 'D+D': [2, 0, 1, 0], 'D+ME': [2, 0, 2, 0], 'ORB+ORB': [2, 2, 2, 0], 'SEM+SEM': [2, 2, 2, 0] };
+    txt(el('text', { x: 12, y: 16, 'class': 'mdw-colhead' }, svg), 'stages');
+    var stg = [0, 1].map(function (i) {
+      var g = el('g', null, svg), yy = 28 + i * 44;
+      var r = el('rect', { x: 12, y: yy, width: 112, height: 34, rx: 8, 'class': 'mdw-expbox' }, g);
+      var s = el('text', { x: 24, y: yy + 21, 'class': 'mdw-tick' }, g);
+      return { r: r, s: s };
+    });
+    txt(el('text', { x: 12, y: 140, 'class': 'mdw-tick' }, svg), 'design → run → fit');
+    txt(el('text', { x: 12, y: 156, 'class': 'mdw-tick' }, svg), '→ estimability');
+    txt(el('text', { x: 150, y: 16, 'class': 'mdw-colhead' }, svg), 'parameters after stage 2');
+    var chips = [0, 1, 2, 3, 4, 5].map(function (i) {
+      var g = el('g', null, svg), xx = 150 + (i % 3) * 62, yy = 32 + Math.floor(i / 3) * 56;
+      var r = el('rect', { x: xx, y: yy, width: 54, height: 40, rx: 9, 'class': 'mdw-expbox' }, g);
+      txt(el('text', { x: xx + 27, y: yy + 17, 'text-anchor': 'middle', 'class': 'mdw-tick' }, g), 'θ' + (i + 1));
+      var s = el('text', { x: xx + 27, y: yy + 32, 'text-anchor': 'middle', 'class': 'mdw-tick mdw-state' }, g);
+      return { r: r, s: s };
+    });
+    var lab = el('text', { x: 150, y: 160, 'class': 'mdw-label' }, svg);
+    seg(ui, [['D+D', 'D+D'], ['D+ME', 'D+ME'], ['ORB+ORB', 'ORB+ORB'], ['SEM+SEM', 'SEM+SEM']], st.p, function (v) { st.p = v; replay(); });
+    return function (t) {
+      var cr = st.p.split('+'), s = t < 0.3 ? 0 : t < 0.6 ? 1 : 2, res = R[st.p], n = 0;
+      stg.forEach(function (c, i) { c.r.classList.toggle('mdw-on', s === i); txt(c.s, 'stage ' + (i + 1) + ': ' + cr[i]); });
+      chips.forEach(function (c, i) {
+        var v = i < 2 ? -1 : (s < 2 ? null : res[i - 2]);
+        c.r.classList.toggle('mdw-on', v === 2);
+        c.r.setAttribute('opacity', v === -1 ? 0.45 : v === 0 ? 0.55 : 1);
+        txt(c.s, v === -1 ? 'fixed' : v === null ? '…' : v === 2 ? 'significant' : v === 1 ? 'not sig.' : 'not est.');
+        if (v === 2) n++;
+      });
+      txt(lab, s < 2 ? '' : n + ' parameters estimated');
+      say(s === 0 ? 'θ1, θ2 have no effect (GSA): fixed. Stage 1: ' + cr[0] + '-optimal design'
+        : s === 1 ? 'Stage 2: ' + cr[1] + '-optimal design on what the data support'
+        : cr[1] === 'ORB' || cr[1] === 'SEM' ? cr[1] + ' lifts θ4 as well: three parameters' : 'Classical pairings stop at θ3 and θ5');
+    };
+  };
+
   // ---- the design space: profile types, monotone feeds, fewer samples
   KINDS.profiles = function (svg, W, H, sg, say, ui, replay) {
     var st = { v: 'free' };

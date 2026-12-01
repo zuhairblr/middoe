@@ -5,7 +5,7 @@
 <h1 align="center">MIDDoE: Model Identification, Discrimination and Design of Experiments</h1>
 
 <p align="center">
-    <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/badge/PyPI-v1.0.0-blue?logo=pypi&logoColor=white" alt="PyPI version 1.0.0"></a>
+    <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/badge/PyPI-v1.1.0-blue?logo=pypi&logoColor=white" alt="PyPI version 1.1.0"></a>
     <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/pypi/pyversions/middoe?label=Python&cacheSeconds=3600" alt="Python versions"></a>
     <a href="https://middoe.readthedocs.io/en/latest/"><img src="https://img.shields.io/readthedocs/middoe?label=docs&cacheSeconds=3600" alt="Documentation"></a>
     <a href="https://doi.org/10.1016/j.dche.2025.100276"><img src="https://img.shields.io/badge/paper-DCHE%202025-informational" alt="Paper"></a>
@@ -68,10 +68,16 @@ dictionaries for a complete example that runs in a minute.
 - **Hands-on tutorials:** [tutorials](https://middoe.readthedocs.io/en/latest/tutorials.html) on
   two real systems (a fed-batch yeast fermentation and a pharmaceutical batch reaction), one per
   function: estimation and uncertainty, sensitivity, estimability, design for precision and for
-  discrimination, validation; plus the case studies of the MIDDoE paper. They run in the
-  browser with Google Colab. Files: [`tests/tutorials`](https://github.com/zuhairblr/middoe/tree/main/tests/tutorials)
-  and [`tests/middoe_paper`](https://github.com/zuhairblr/middoe/tree/main/tests/middoe_paper).
-  They are written for, and were checked with, MIDDoE 1.0.0; later versions come with their own.
+  discrimination, validation; plus the case studies of the MIDDoE paper and of the paper on design
+  for ill-conditioned systems. They run in the browser with Google Colab. Files:
+  [`tests/tutorials`](https://github.com/zuhairblr/middoe/tree/main/tests/tutorials),
+  [`tests/middoe_paper`](https://github.com/zuhairblr/middoe/tree/main/tests/middoe_paper) and
+  [`tests/ill_conditioned_paper`](https://github.com/zuhairblr/middoe/tree/main/tests/ill_conditioned_paper).
+  Each notebook is tied to the MIDDoE version it was written for (1.0.0 or 1.1.0), shown on the
+  tutorials page; later versions come with their own.
+- **Ill-conditioned and sloppy systems:** [the ORB and SEM design criteria](https://middoe.readthedocs.io/en/latest/ug_illcond.html),
+  how to choose a criterion when some parameters are barely informed by the data, and the run-time
+  log of a design search.
 
 ## ⚙️ What is inside
 
@@ -82,7 +88,7 @@ dictionaries for a complete example that runs in a minute.
 | Parameter estimation | `parmest` | weighted least squares, maximum likelihood; local, multi-start or global optimisers |
 | Uncertainty analysis | `uncert` | Fisher information, Hessian or bootstrap covariance; confidence intervals, t-tests, P-test |
 | Estimability analysis | `estima` | orthogonalisation ranking and the rCC criterion |
-| MBDoE for parameter precision | `mbdoe_pp` | D, A, E, modified E; ORB and SEM for ill-conditioned systems |
+| MBDoE for parameter precision | `mbdoe_pp` | D, A, E, modified E; ORB and SEM for ill-conditioned systems; optional run-time log of the search |
 | MBDoE for model discrimination | `mbdoe_md` | Hunter-Reiner, Buzzi-Ferraris-Forzatti |
 | Validation and reporting | `validation`, `save_rounds`, `run_postprocessing` | cross-validation, plots and Excel reports per round |
 

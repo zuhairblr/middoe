@@ -5,17 +5,21 @@ Hands-on tutorials
 
 .. rst-class:: md-lead
 
-Notebooks on real processes, a fed-batch yeast fermentation and a pharmaceutical batch reaction.
+Notebooks on real processes, a fed-batch yeast fermentation and a pharmaceutical batch reaction,
+and on a synthetic benchmark built to be hard to estimate.
 The **tutorials** teach one MIDDoE function each and compare its options; the **case studies**
-reproduce the MIDDoE paper from start to finish. Every notebook runs in the browser (Google Colab)
+reproduce two papers from start to finish: the MIDDoE paper and the paper on design for
+ill-conditioned systems. Every notebook runs in the browser (Google Colab)
 or on your PC.
 
 .. note::
 
-   The tutorials and case studies on this page are written for, and were checked with,
-   **MIDDoE 1.0.0**. In Colab they install that version (``pip install middoe==1.0.0``), the
-   buttons open the notebooks as released with 1.0.0, and each notebook says so if another version
-   is installed. Later MIDDoE versions come with their own tutorials and case studies.
+   **Every notebook is tied to the MIDDoE version it was written for**, shown by the tag to the left
+   of its title: :md-ver:`v1.0.0` notebooks install ``middoe==1.0.0`` in Colab, :md-ver110:`v1.1.0`
+   notebooks install ``middoe==1.1.0``, and the buttons open each notebook as released with its
+   version. A notebook says so if another version is installed. The ill-conditioned-systems material
+   (ORB and SEM designs and their run-time log) grows over the 1.x releases toward the stable
+   **2.0.0**; later versions add their own notebooks and keep these as they are.
 
 .. raw:: html
 
@@ -45,6 +49,8 @@ Tutorials
 Fit the model to data and say how precise every parameter is (``parmest``, ``uncert``).
 
 .. _tut-fit:
+
+.. rst-class:: md-v100
 
 1a · Yeast growth kinetics: fit a Monod model and know how sure you are
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -82,6 +88,8 @@ Fit the model to data and say how precise every parameter is (``parmest``, ``unc
          :octicon:`mark-github` View the notebook
 
 .. _tut-recipes:
+
+.. rst-class:: md-v100
 
 1b · Yeast growth kinetics: five estimation recipes side by side
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -145,6 +153,8 @@ Which parameters and which inputs move the outputs at all (``sensa``, Sobol indi
 
 .. _tut-sobol:
 
+.. rst-class:: md-v100
+
 2a · Batch API synthesis: which kinetic constants shape the product and the impurity?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -181,6 +191,8 @@ Which parameters and which inputs move the outputs at all (``sensa``, Sobol indi
          :octicon:`mark-github` View the notebook
 
 .. _tut-sobolin:
+
+.. rst-class:: md-v100
 
 2b · Batch API synthesis: temperature or feed? Sensitivity to the operating conditions
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -226,6 +238,8 @@ How many parameters the data can support, and which (``estima``).
 
 .. _tut-estima:
 
+.. rst-class:: md-v100
+
 3 · Batch API synthesis: how many of six Arrhenius parameters can four batches support?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -270,6 +284,8 @@ Choose the inputs and sampling times of the next experiment (``mbdoe_pp``).
 
 .. _tut-criteria:
 
+.. rst-class:: md-v100
+
 4a · Fed-batch yeast: which feeding policy pins down the growth kinetics?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -306,6 +322,8 @@ Choose the inputs and sampling times of the next experiment (``mbdoe_pp``).
          :octicon:`mark-github` View the notebook
 
 .. _tut-illcond:
+
+.. rst-class:: md-v100
 
 4b · Arrhenius kinetics with correlated parameters: ORB and SEM designs
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -344,6 +362,8 @@ Choose the inputs and sampling times of the next experiment (``mbdoe_pp``).
 
 .. _tut-profiles:
 
+.. rst-class:: md-v100
+
 4c · Fed-batch yeast: shaping the feed. Steps, ramps, monotone feeds, fewer samples
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -379,6 +399,46 @@ Choose the inputs and sampling times of the next experiment (``mbdoe_pp``).
 
          :octicon:`mark-github` View the notebook
 
+.. _tut-convrep:
+
+.. rst-class:: md-v110
+
+4d · A sloppy benchmark model: watch D, ORB and SEM designs converge
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. grid:: 1 1 2 2
+   :gutter: 3
+   :class-container: md-tut
+
+   .. grid-item::
+      :columns: 12 12 6 6
+
+      .. raw:: html
+
+         <div class="mdw mdw-tut" data-widget="tut" data-kind="convrep"></div>
+
+   .. grid-item::
+      :columns: 12 12 6 6
+
+      Switch on the **run-time log** of the design search (``des_opt['conv_rep']``): after every
+      iteration MIDDoE records the Fisher matrix of the current best design. Read the Excel log and
+      plot the condition number, the total information and the eigenvalue shares of D, ORB and SEM,
+      and see where the information on the weakest parameter comes from.
+
+      :bdg-primary-line:`mbdoe_pp` :bdg-primary-line:`conv_rep` :bdg-primary-line:`ORB · SEM`
+
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.1.0/tests/tutorials/04_design_precision/d_orb_sem_convergence/tutorial.ipynb
+         :color: primary
+         :shadow:
+
+         :octicon:`play` Open in Colab
+
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.1.0/tests/tutorials/04_design_precision/d_orb_sem_convergence/tutorial.ipynb
+         :color: secondary
+         :outline:
+
+         :octicon:`mark-github` View the notebook
+
 .. _tg-md:
 
 5 · Model-based design for model discrimination
@@ -387,6 +447,8 @@ Choose the inputs and sampling times of the next experiment (``mbdoe_pp``).
 Design the experiment that tells rival models apart (``mbdoe_md``, P-test).
 
 .. _tut-hr:
+
+.. rst-class:: md-v100
 
 5a · Monod or Contois? The fed-batch run that tells two growth laws apart
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -423,6 +485,8 @@ Design the experiment that tells rival models apart (``mbdoe_md``, P-test).
          :octicon:`mark-github` View the notebook
 
 .. _tut-bff:
+
+.. rst-class:: md-v100
 
 5b · Is there a maintenance term? Hunter-Reiner versus Buzzi-Ferraris-Forzatti
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -468,6 +532,8 @@ Check that the model predicts what it has not seen (``validation``).
 
 .. _tut-valid:
 
+.. rst-class:: md-v100
+
 6 · Fed-batch yeast: does the model predict batches it has never seen?
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -507,14 +573,24 @@ Check that the model predicts what it has not seen (``validation``).
 Case studies
 ------------
 
-The case studies of the MIDDoE paper (Tabrizi et al., *Digital Chemical Engineering*, 2025), each a
-complete study that chains the functions above. With the paper's settings they take hours; see the
-tip at the end of the page.
+Complete studies that chain the functions above, one paper at a time. With the papers' settings they
+take hours; every notebook has a ``QUICK`` switch, or see the tip at the end of the page.
+
+.. _cs-middoe-paper:
+
+MIDDoE paper (2025)
+~~~~~~~~~~~~~~~~~~~
+
+Tabrizi, Barbera, Leal da Silva, Bezzo. *MIDDoE: An MBDoE Python package for model identification,
+discrimination, and calibration.* Digital Chemical Engineering 17, 100276 (2025). Model
+discrimination and model calibration, in ``tests/middoe_paper``.
 
 .. _tut-discrim:
 
+.. rst-class:: md-v100
+
 Case study 1 · Yeast fermentation: which of four kinetic models is right?
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. grid:: 1 1 2 2
    :gutter: 3
@@ -556,8 +632,10 @@ Case study 1 · Yeast fermentation: which of four kinetic models is right?
 
 .. _tut-calib:
 
+.. rst-class:: md-v100
+
 Case study 2.1 · Pharmaceutical batch reaction: calibrate from existing experiments
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. grid:: 1 1 2 2
    :gutter: 3
@@ -593,8 +671,10 @@ Case study 2.1 · Pharmaceutical batch reaction: calibrate from existing experim
 
 .. _tut-design:
 
+.. rst-class:: md-v100
+
 Case study 2.2 · Pharmaceutical batch reaction: design the experiments
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. grid:: 1 1 2 2
    :gutter: 3
@@ -628,6 +708,102 @@ Case study 2.2 · Pharmaceutical batch reaction: design the experiments
 
          :octicon:`mark-github` View the notebook
 
+.. _cs-illcond-paper:
+
+Ill-conditioned systems paper (2026)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Tabrizi, Leal da Silva, Bezzo. *Two novel criteria for model-based design of experiments in
+ill-conditioned systems.* Computers & Chemical Engineering 214, 109806 (2026). The **ORB** and **SEM**
+criteria against D, E and ME, with the run-time log of every design search, in
+``tests/ill_conditioned_paper``. Background: :doc:`ug_illcond`.
+
+.. _tut-sloppy:
+
+.. rst-class:: md-v110
+
+Case study 1 · A sloppy benchmark: one experiment per criterion
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. grid:: 1 1 2 2
+   :gutter: 3
+   :class-container: md-tut
+
+   .. grid-item::
+      :columns: 12 12 6 6
+
+      .. raw:: html
+
+         <div class="mdw mdw-tut" data-widget="tut" data-kind="sloppy"></div>
+
+   .. grid-item::
+      :columns: 12 12 6 6
+
+      A synthetic model with five parameters, one measured response and a moderately
+      ill-conditioned Fisher matrix. One experiment is designed with each of **D, E, ORB and SEM**,
+      run in silico and fitted. How many parameters become significant, how accurate are they, and how
+      did each design search treat the conditioning? Two noise levels: 0.5 % and 5 %.
+
+      :bdg-primary-line:`mbdoe_pp` :bdg-primary-line:`D · E · ORB · SEM` :bdg-primary-line:`conv_rep`
+
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.1.0/tests/ill_conditioned_paper/case_study_1_moderately_ill_conditioned/scenario_1_low_noise/runner.ipynb
+         :color: primary
+         :shadow:
+
+         :octicon:`play` 0.5 % noise in Colab
+
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.1.0/tests/ill_conditioned_paper/case_study_1_moderately_ill_conditioned/scenario_2_moderate_noise/runner.ipynb
+         :color: primary
+         :shadow:
+
+         :octicon:`play` 5 % noise in Colab
+
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.1.0/tests/ill_conditioned_paper/case_study_1_moderately_ill_conditioned/scenario_1_low_noise/runner.ipynb
+         :color: secondary
+         :outline:
+
+         :octicon:`mark-github` View the notebook
+
+.. _tut-twostage:
+
+.. rst-class:: md-v110
+
+Case study 2 · Pharmaceutical batch, severely ill-conditioned: seven two-stage strategies
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+.. grid:: 1 1 2 2
+   :gutter: 3
+   :class-container: md-tut
+
+   .. grid-item::
+      :columns: 12 12 6 6
+
+      .. raw:: html
+
+         <div class="mdw mdw-tut" data-widget="tut" data-kind="twostage"></div>
+
+   .. grid-item::
+      :columns: 12 12 6 6
+
+      The batch reaction of the MIDDoE paper, whose full Fisher matrix is singular. Two sequential
+      stages, each a design, an experiment, a fit and an **estimability analysis**; the notebook runs
+      any of the paper's seven pairings (D+D, D+ME, ME+ME, D+ORB, D+SEM, ORB+ORB, SEM+SEM). Only
+      ORB+ORB and SEM+SEM bring a third parameter to significance.
+
+      :bdg-primary-line:`mbdoe_pp` :bdg-primary-line:`estima` :bdg-primary-line:`ORB · SEM`
+
+      .. button-link:: https://colab.research.google.com/github/zuhairblr/middoe/blob/1.1.0/tests/ill_conditioned_paper/case_study_2_severely_ill_conditioned/runner.ipynb
+         :color: primary
+         :shadow:
+
+         :octicon:`play` Open in Colab
+
+      .. button-link:: https://github.com/zuhairblr/middoe/blob/1.1.0/tests/ill_conditioned_paper/case_study_2_severely_ill_conditioned/runner.ipynb
+         :color: secondary
+         :outline:
+
+         :octicon:`mark-github` View the notebook
+
 
 Before you run
 --------------
@@ -650,8 +826,9 @@ Before you run
 .. admonition:: Run time
    :class: tip
 
-   The tutorials take minutes to an hour; the design tutorials are the slowest. The case studies, with the paper's
+   The tutorials take minutes to an hour; the design tutorials are the slowest. The case studies, with the papers'
    settings, take **hours** on a many-core PC, mostly in the design (``num_parallel_runs=16``) and the
    500 bootstrap refits. For a first run lower ``num_parallel_runs``, ``maxmd`` / ``maxpp`` and
    ``nboot``: with 2 runs, 40 iterations and 5 refits each finishes in about 30 to 80 minutes. On
-   Colab (2 cores) always start that way.
+   Colab (2 cores) always start that way. The :md-ver110:`v1.1.0` case studies have a ``QUICK``
+   switch that does this for you (a check of the pipeline in minutes, not a result).

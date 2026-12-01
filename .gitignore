@@ -184,6 +184,13 @@ tests/middoe_paper/**
 !tests/middoe_paper/**/*.ipynb
 !tests/middoe_paper/README.md
 
+# Ill-conditioned systems paper case studies: keep only the notebooks, model files and README
+tests/ill_conditioned_paper/**
+!tests/ill_conditioned_paper/**/
+!tests/ill_conditioned_paper/**/*.py
+!tests/ill_conditioned_paper/**/*.ipynb
+!tests/ill_conditioned_paper/README.md
+
 # Tutorial 1, short versions: keep only the notebooks and model files; everything a run writes is ignored
 tests/tutorials/01_simple/**
 !tests/tutorials/01_simple/**/

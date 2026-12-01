@@ -427,11 +427,15 @@ The **des_opt** dictionary is a settings dictionary to conduct MBDoE-MD and MBDo
                        # 'BFF' = Buzzi–Ferraris–Forzatti (includes error weighting)
 
        # ========== MBDoE-PP OBJECTIVE (Parameter Precision) ==========
-       'pp_ob': 'D',   # Alphabetical optimality criterion:
+       'pp_ob': 'D',   # Precision criterion:
                        # 'D' = D-optimality (minimize det of covariance volume)
                        # 'A' = A-optimality (minimize average variance)
                        # 'E' = E-optimality (minimize maximum variance)
                        # 'ME' = Modified E (promote uniform precision)
+                       # 'ORB' = Orthogonal Residual Balancing (lifts the weakest independent direction)
+                       # 'SEM' = Spectral Entropy Maximisation (spreads information over the eigenvalues)
+                       # ORB and SEM never invert the FIM: for ill-conditioned / sloppy systems
+                       # (see "Ill-conditioned and sloppy systems")
 
        # ========== PRIOR INFORMATION (MBDoE-PP) ==========
        'priors': False, # False (default) = FIM without prior term (Sigma_theta^-1 ≈ 0, paper eq. 4)
@@ -439,8 +443,11 @@ The **des_opt** dictionary is a settings dictionary to conduct MBDoE-MD and MBDo
 
        # ========== CONVERGENCE REPORT (MBDoE-PP) ==========
        'conv_rep': False, # False (default) = no per-iteration report
-                          # True = record FIM metrics and a curvature probe after every optimiser
-                          #   iteration and export them to Excel (about doubles the design time)
+                          # True = the run-time log: record FIM metrics and a curvature probe after
+                          #   every optimiser iteration and export them to
+                          #   design/round_<rr>_<criterion>_worker_<n>.xlsx (about doubles the design
+                          #   time). Pass insilicos to mbdoe_pp to also log the angle between the FIM
+                          #   eigen-directions and the true parameters.
 
        # ========== OPTIMISATION METHOD ==========
        'meth': 'PS',   # Solver type (default 'PS'):
@@ -934,8 +941,8 @@ with :math:`\mathbf{V}_{\boldsymbol{\theta}_l}` the parameter variance-covarianc
    \frac{\partial y_{l,M}(t, \boldsymbol{\theta}_{l})}{\partial \theta_{l,1}} & \cdots & \frac{\partial y_{l,M}(t, \boldsymbol{\theta}_{l})}{\partial \theta_{l,N}}
    \end{bmatrix}
 
-MBDoE-PP: Alphabetical Criteria
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+MBDoE-PP: Design Criteria
+~~~~~~~~~~~~~~~~~~~~~~~~~
 
 MBDoE-PP aims to minimise parameter uncertainty by reducing the size of the confidence hyperellipsoid through optimisation of a scalar metric :math:`\Phi(\mathbf{V}(\boldsymbol{\theta}, \mathbf{U}, \mathbf{w}))`. The MBDoE-PP problem is formulated as:
 
@@ -943,7 +950,7 @@ MBDoE-PP aims to minimise parameter uncertainty by reducing the size of the conf
 
    \boldsymbol{\xi}_{\text{OPT}} = \arg \min_{\boldsymbol{\xi} \in \Omega} \Phi(\mathbf{V}(\boldsymbol{\theta}, \mathbf{U}, \mathbf{w}))
 
-.. list-table:: MBDoE-PP alphabetical criteria
+.. list-table:: MBDoE-PP criteria
    :widths: 15 50 35
    :header-rows: 1
 
@@ -960,8 +967,18 @@ MBDoE-PP aims to minimise parameter uncertainty by reducing the size of the conf
      - Reducing the variance of the most uncertain parameter by minimising the biggest eigenvalue of :math:`\mathbf{V}(\boldsymbol{\theta}, \mathbf{U}, \mathbf{w})`
      - :math:`\Phi_E = \lambda_{\max}(\mathbf{V}(\boldsymbol{\theta}, \mathbf{U}, \mathbf{w}))`
    * - ME
-     - Ensure uniform precision across parameters by minimises the condition number of the :math:`\mathbf{V}(\boldsymbol{\theta}, \mathbf{U}, \mathbf{w})`
+     - Ensure uniform precision across parameters by minimising the condition number of the :math:`\mathbf{V}(\boldsymbol{\theta}, \mathbf{U}, \mathbf{w})`
      - :math:`\Phi_{ME} = \kappa(\mathbf{V}(\boldsymbol{\theta}, \mathbf{U}, \mathbf{w}))`
+   * - ORB
+     - Maximise the harmonic mean of the independent contributions :math:`s_k` of the parameters (the residual norms of the orthogonalisation of the sensitivity columns); no FIM is formed
+     - :math:`\psi_{ORB} = n_{\text{eff}} \big/ \sum_k s_k^{-1}` (maximised)
+   * - SEM
+     - Maximise the normalised Shannon entropy of the eigenvalue shares :math:`\rho_i = \lambda_i / \sum_k \lambda_k` of the FIM
+     - :math:`\psi_{SEM} = -\sum_i \rho_i \log \rho_i \big/ \log n_{\text{eff}}` (maximised)
+
+ORB and SEM are for ill-conditioned and sloppy systems; their algorithms, the guidelines for choosing a
+criterion and the run-time log (``conv_rep``) are on :doc:`ug_illcond`.
+
 
 Estimability Analysis
 ~~~~~~~~~~~~~~~~~~~~~

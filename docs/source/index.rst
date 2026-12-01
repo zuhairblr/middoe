@@ -31,7 +31,7 @@ MIDDoE
      <div><b>3</b><span>questions it answers</span></div>
      <div><b>12</b><span>functions, one per step</span></div>
      <div><b>6</b><span>dictionaries describe a study</span></div>
-     <div><b>11</b><span>tutorials + 4 case studies, in the browser</span></div>
+     <div><b>12</b><span>tutorials + 7 case studies, in the browser</span></div>
    </div>
 
 |pypi| |pyver| |license|
@@ -108,7 +108,7 @@ Where to go
       :class-card: md-card
 
       One tutorial per function, from fitting and sensitivity to designing experiments and
-      validation, plus the paper's case studies. They run in the browser (Google Colab).
+      validation, plus the case studies of two papers. They run in the browser (Google Colab).
 
    .. grid-item-card:: :octicon:`light-bulb;1.3em` Key ideas & package structure
       :link: concepts
@@ -117,6 +117,14 @@ Where to go
 
       The ideas behind MIDDoE, interactive figures that show them at work, and how the package is
       organised.
+
+   .. grid-item-card:: :octicon:`graph;1.3em` Ill-conditioned and sloppy systems
+      :link: ug_illcond
+      :link-type: doc
+      :class-card: md-card
+
+      When some parameters are barely informed by the data: the ORB and SEM design criteria, how to
+      choose a criterion, and the run-time log of a design search. :md-ver110:`v1.1.0`
 
    .. grid-item-card:: :octicon:`code;1.3em` API reference
       :link: api
@@ -131,6 +139,7 @@ Where to go
 
    user_guide
    concepts
+   ug_illcond
    tutorials
    api
    changelog
@@ -139,7 +148,8 @@ Cite MIDDoE
 -----------
 
 MIDDoE implements the methods of the MIDDoE paper and goes beyond it, for example with the ORB and
-SEM design criteria, FIM spectral metrics and the MBDoE Excel and text reports (see the :doc:`api`).
+SEM design criteria for ill-conditioned systems (:doc:`ug_illcond`), FIM spectral metrics and the
+MBDoE Excel and text reports (see the :doc:`api`).
 If you use it in your research, please cite:
 
 .. tab-set::

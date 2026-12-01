@@ -19,12 +19,14 @@ Main functions, in workflow order: `middoe.sc_sensa.sensa`, `middoe.krnl_expera.
 - [Configuration reference](https://middoe.readthedocs.io/en/latest/ug_reference.html): every key of every dictionary, the data file and the model file
 - [API reference](https://middoe.readthedocs.io/en/latest/api.html): every function and argument
 - [Key ideas](https://middoe.readthedocs.io/en/latest/concepts.html): the concepts, with interactive figures
+- [Ill-conditioned and sloppy systems](https://middoe.readthedocs.io/en/latest/ug_illcond.html): the ORB and SEM design criteria (no FIM inversion), guidelines for choosing a criterion, and the run-time log of a design search (`des_opt['conv_rep']`)
 
 ## Tutorials
 
-- [Hands-on tutorials](https://middoe.readthedocs.io/en/latest/tutorials.html): notebooks that run in Google Colab. Tutorials, one per function: parameter estimation and uncertainty, global sensitivity analysis (parameters and inputs), estimability analysis, MBDoE for precision (D, A, E, ME, ORB, SEM; profile and sampling constraints), MBDoE for model discrimination (Hunter-Reiner, Buzzi-Ferraris-Forzatti), cross-validation. Case studies: the MIDDoE paper on a fed-batch yeast fermentation and a pharmaceutical batch reaction
+- [Hands-on tutorials](https://middoe.readthedocs.io/en/latest/tutorials.html): notebooks that run in Google Colab. Tutorials, one per function: parameter estimation and uncertainty, global sensitivity analysis (parameters and inputs), estimability analysis, MBDoE for precision (D, A, E, ME, ORB, SEM; profile and sampling constraints), MBDoE for model discrimination (Hunter-Reiner, Buzzi-Ferraris-Forzatti), cross-validation. Case studies: the MIDDoE paper on a fed-batch yeast fermentation and a pharmaceutical batch reaction; the paper on design for ill-conditioned systems (ORB and SEM against D, E and ME on a sloppy benchmark and a pharmaceutical batch). Each notebook is tied to the MIDDoE version it was written for (1.0.0 or 1.1.0)
 
 ## Source and citation
 
 - [Source code](https://github.com/zuhairblr/middoe) and [PyPI package](https://pypi.org/project/middoe/)
 - Paper: Tabrizi, Z., Barbera, E., Leal da Silva, W.R., & Bezzo, F. (2025). MIDDoE: An MBDoE Python package for model identification, discrimination, and calibration. Digital Chemical Engineering, 17, 100276. https://doi.org/10.1016/j.dche.2025.100276
+- ORB and SEM criteria: Tabrizi, Z., Leal da Silva, W.R., & Bezzo, F. (2026). Two novel criteria for model-based design of experiments in ill-conditioned systems. Computers & Chemical Engineering, 214, 109806. https://doi.org/10.1016/j.compchemeng.2026.109806

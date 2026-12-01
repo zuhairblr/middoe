@@ -197,3 +197,36 @@ html[data-theme="dark"] .md-hero-logo { background: rgba(255, 255, 255, .92); bo
 section#middoe > p:has(> a > img[alt="PyPI version"]) { text-align: center; }
 .sd-card.md-feature .sd-card-title svg { display: block; margin: 0 0 .5rem; width: 1.9em; height: 1.9em; }
 .md-round .highlight pre { font-size: .84rem; }
+
+/* ---------- version tags of the notebooks (tutorials page) ----------
+   A section marked ".. rst-class:: md-v100" / "md-v110" gets its version to the left of its title;
+   :md-ver:`...` / :md-ver110:`...` write the same tag inline. */
+.md-ver,
+section.md-v100 > :is(h2, h3, h4)::before,
+section.md-v110 > :is(h2, h3, h4)::before {
+  display: inline-block;
+  font-family: 'Space Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-weight: 700;
+  font-size: 0.62em;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  padding: 0.05em 0.55em;
+  border-radius: 0.4em;
+  color: #fff;
+  vertical-align: 0.18em;
+  white-space: nowrap;
+}
+.md-ver { font-size: 0.8em; vertical-align: 0.05em; }
+section.md-v100 > :is(h2, h3, h4)::before { content: 'v1.0.0'; margin-right: 0.65em; }
+section.md-v110 > :is(h2, h3, h4)::before { content: 'v1.1.0'; margin-right: 0.65em; }
+.md-ver-100, section.md-v100 > :is(h2, h3, h4)::before { background: #55657a; }
+.md-ver-110, section.md-v110 > :is(h2, h3, h4)::before {
+  background: linear-gradient(135deg, #2a78d6 0%, #7a4fd8 100%);
+  box-shadow: 0 1px 6px rgba(122, 79, 216, 0.35);
+}
+html[data-theme="dark"] .md-ver-100,
+html[data-theme="dark"] section.md-v100 > :is(h2, h3, h4)::before { background: #6b7c92; }
+/* a thin stripe on the left of each example in its version's colour */
+section.md-v100 > .md-tut, section.md-v110 > .md-tut { border-left: 3px solid transparent; padding-left: 0.6rem; }
+section.md-v100 > .md-tut { border-left-color: rgba(85, 101, 122, 0.45); }
+section.md-v110 > .md-tut { border-image: linear-gradient(180deg, #2a78d6, #7a4fd8) 1; }

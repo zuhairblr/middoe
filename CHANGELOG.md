@@ -4,6 +4,29 @@ The full, formatted changelog is in the documentation:
 https://middoe.readthedocs.io/en/latest/changelog.html
 
 
+## 1.1.0
+
+Design for ill-conditioned and sloppy systems: case studies, a tutorial and documentation. The code of
+the criteria is the same as in 1.0.0; only the `mbdoe_pp` docstring changed.
+
+- New folder `tests/ill_conditioned_paper`: the two case studies of Tabrizi, Leal da Silva and Bezzo
+  (2026), *Two novel criteria for model-based design of experiments in ill-conditioned systems*,
+  Computers & Chemical Engineering 214, 109806, as commented notebooks. Case study 1 (a sloppy
+  benchmark; one experiment designed with each of D, E, ORB and SEM; 0.5 % and 5 % noise) and case
+  study 2 (a pharmaceutical batch with a singular Fisher matrix; the seven two-stage pairings with
+  estimability analysis). Each notebook has a `QUICK` switch and draws the paper's figures from the
+  run-time log of the design search.
+- New tutorial 4d (`tests/tutorials/04_design_precision/d_orb_sem_convergence`): the run-time log
+  (`des_opt['conv_rep']`) of D, ORB and SEM designs, how to read it and what it shows.
+- New documentation page *Ill-conditioned and sloppy systems*: when a problem is ill-conditioned, the
+  ORB and SEM algorithms step by step (and how MIDDoE computes them), guidelines for choosing a
+  criterion, a workflow, and the layout of the run-time log. ORB and SEM added to the criteria of the
+  reference page.
+- Tutorials page: every notebook carries the version it was written for, shown left of its title
+  (1.0.0 or 1.1.0); the case studies are grouped by paper. The new notebooks install `middoe==1.1.0`
+  and open from the 1.1.0 release; the 1.0.0 notebooks are unchanged. The design for ill-conditioned
+  systems grows over the 1.x releases toward the stable 2.0.0.
+
 ## 1.0.0
 
 The first stable release. The code is the same as 0.4.1 apart from `middoe.__version__`.
