@@ -19,13 +19,12 @@ the same for your model with many parameters, inputs and outputs.
       Why sampling times decide how precise the parameters are, and what D, A, E, ME, ORB and SEM
       optimise.
 
-   .. grid-item-card:: :octicon:`graph;1.2em` A sloppy model
+   .. grid-item-card:: :octicon:`graph;1.2em` Ill-conditioned problems
       :link: ia-spectrum
       :link-type: ref
       :class-card: md-card
 
-      When some parameter directions are barely informed: the eigenvalue spectrum, and what D, E,
-      ORB and SEM do to it.
+      When some parameter directions are barely informed: what D, E, ORB and SEM each act on.
 
    .. grid-item-card:: :octicon:`git-compare;1.2em` Rival models
       :link: ia-discrim
@@ -117,24 +116,22 @@ sensitivities and :math:`\mathbf{M}` are computed by finite differences on your 
 
 .. _ia-spectrum:
 
-A sloppy model: when some directions are barely informed
---------------------------------------------------------
+Ill-conditioned problems: what D, E, ORB and SEM act on
+-------------------------------------------------------
 
-The model is :math:`y = a_1 e^{-k_1 t} + a_2 e^{-k_2 t}`: two exponentials, four parameters, a classic
-**sloppy** model. Its Fisher information :math:`\mathbf{M}` has four eigenvalues, one per direction of
-the (scaled) parameter space. When they span many orders of magnitude the problem is
-**ill-conditioned**: the condition number :math:`\kappa = \lambda_{\max}/\lambda_{\min}` is large, and
-some combinations of parameters are pinned down while others are barely seen. The figure shows the
-eigenvalues (log scale), their shares :math:`\lambda_i / \sum\lambda` and the value of each criterion
-for the current six samples.
+The Fisher information :math:`\mathbf{M}` has one eigenvalue per direction of the (scaled) parameter
+space. When they span many orders of magnitude the problem is **ill-conditioned** (a *sloppy* model):
+the condition number :math:`\kappa = \lambda_{\max}/\lambda_{\min}` is large, and some combinations of
+parameters are pinned down while others are barely seen. Each criterion reads a different feature of
+this information:
 
 .. list-table::
    :header-rows: 1
    :widths: 14 40 46
 
    * - ``pp_ob``
-     - optimises
-     - for the spectrum
+     - maximises
+     - what it does to the information
    * - ``'D'``
      - :math:`\log\det\mathbf{M} = \sum \log\lambda_i`
      - the most total information, mostly in the directions already well known
@@ -143,12 +140,15 @@ for the current six samples.
      - lifts the weakest eigenvalue, at some cost in total information
    * - ``'ORB'``
      - :math:`\psi_{ORB} = \big(\sum_k s_k^{-1}\big)^{-1}`, the harmonic mean of the orthogonal
-       contributions of the scaled sensitivity columns (deflation in order of size)
+       contributions :math:`s_k` of the scaled sensitivity columns
      - the weakest *independent* contribution drives the design; no Fisher matrix is needed
    * - ``'SEM'``
      - :math:`\psi_{SEM} = H(\boldsymbol{\rho}) / \log n_{\text{eff}}`, the normalised entropy of the
-       shares :math:`\rho_i`
-     - spreads the information over the directions; no inverse needed
+       eigenvalue shares :math:`\rho_i = \lambda_i / \sum \lambda`
+     - spreads the information evenly over the directions; no inverse needed
+
+The figure is a **schematic** with five parameter directions: illustrative numbers, shaped after case
+study 1 of the ORB/SEM paper, from which every value shown is computed with the formulas above.
 
 .. raw:: html
 
@@ -156,24 +156,19 @@ for the current six samples.
 
 .. rubric:: Try this
 
-- At the start all six samples are early: the slow exponential is hardly seen, :math:`\kappa` is about
-  :math:`10^{4.7}` and the largest direction holds about 91 % of the information.
-- Press **D**: one sample moves to the very start and two to about t = 6; :math:`\kappa` drops to about
-  :math:`10^{3.2}` and log det rises from 21 to 25. **E** puts three samples late (t ≈ 8) for the
-  largest :math:`\lambda_{\min}`.
-- Press **ORB**: a design close to D's, with the largest :math:`\psi_{ORB}`: its smallest orthogonal
-  contribution :math:`s_4` is larger than under D. The :math:`s_k` row shows the order in which the
-  deflation picked the parameters.
-- Press **SEM**: the shares of the first two directions even out (entropy 0.40 against 0.32 for D),
-  but the smallest eigenvalue stays tiny and :math:`\kappa` grows. SEM balances the spectrum as a whole
-  and does not target the single weakest direction; case study 1 of the ORB/SEM paper shows the same
-  (its Fig. 3d), where SEM still estimated the weakest parameter well because several directions add
-  up along it.
+- **start** (before any design): the eigenvalues span six orders of magnitude: one direction holds almost all the
+  information.
+- Step through **D**, **E**, **ORB** and **SEM** and watch the scoreboard: every design is the longest bar
+  in its own row and shorter in the others. No design is best at everything; the criterion decides what
+  "informative" means.
+- **D** has the most total information but leaves κ large. **E** has the largest smallest eigenvalue.
+  **ORB** keeps log det close to D, κ low and its weakest contribution (the last bar of the middle
+  panel) far higher than D's. **SEM** has the most even shares but leaves the last direction weakly
+  informed, as the paper found for SEM in its case study 1 (Fig. 3d).
 
 In MIDDoE: ``des_opt['pp_ob'] = 'ORB'`` or ``'SEM'``; the theory is in :ref:`pp-illcond`, when to use
-which in :ref:`choosing-settings` (*Design* tab). ``des_opt['conv_rep'] = True`` logs these same
-quantities (κ, log det, eigenvalues, shares) at every iteration of a real design search
-(:ref:`convrep-log`).
+which in :ref:`choosing-settings` (*Design* tab). ``des_opt['conv_rep'] = True`` logs these quantities
+(κ, log det, eigenvalues, shares) at every iteration of a real design search (:ref:`convrep-log`).
 
 .. _ia-discrim:
 

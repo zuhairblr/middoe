@@ -7,7 +7,7 @@
  *
  *   loop         the study round
  *   sampling     where to sample: sensitivities, Fisher information, D/A/E/ME/ORB/SEM, 95 % ellipse
- *   spectrum     a sloppy model: eigenvalue spectrum of the Fisher matrix under D, E, ORB, SEM
+ *   spectrum     ill-conditioned schematic: what D, E, ORB, SEM act on, and a scoreboard
  *   discrim      two rival models, Hunter-Reiner divergence, a design that separates them
  *   noise        absolute vs relative error, sigma_floor, weights 1/sigma^2
  *   designspace  the design space a `system` dictionary defines, with MIDDoE's constraints
@@ -531,8 +531,8 @@
       A: '<b>A</b> minimises tr M⁻¹, the sum of the variances: it shrinks the <b>box</b> around the region (the dotted projections), i.e. a² + b².',
       E: '<b>E</b> maximises the smallest eigenvalue of M: it shortens the <b>longest axis</b>, the worst-determined direction.',
       ME: '<b>ME</b> minimises the condition number of M: it makes the region as <b>round</b> as possible (a/b → 1), not necessarily small.',
-      ORB: '<b>ORB</b> takes the scaled sensitivity columns one by one: s₁ is the larger column norm, s₂ what the other column adds <b>independently</b> of it. It maximises their harmonic mean, so the weaker, independent information counts most: it fights the <b>tilt</b> (correlation) of the region.',
-      SEM: '<b>SEM</b> turns the eigenvalues of M into shares ρ<sub>i</sub> = λ<sub>i</sub>/Σλ and maximises their entropy: information spread <b>evenly</b> over the directions. With two parameters that is a round region, like ME; with many it balances the whole spectrum.'
+      ORB: '<b>ORB</b> maximises the harmonic mean of s₁ (the larger sensitivity column) and s₂ (what the other adds <b>independently</b>): it fights the <b>tilt</b> of the region.',
+      SEM: '<b>SEM</b> maximises the entropy of the eigenvalue shares: information spread <b>evenly</b>. With two parameters that is a round region, as ME.'
     };
 
     function fim(ts) {
@@ -663,6 +663,19 @@
       txt(offView, Math.max(g.bx, g.by) > R ? 'region extends beyond this scale: zoom out' : '');
     }
     function paintCrit() { gE.setAttribute('data-crit', st.hover || st.crit || ''); var c = st.hover || st.crit; note.innerHTML = c ? CAPTION[c] : rhoNote; }
+    // Reserve the height of the tallest caption, so hovering a button never moves the buttons under the
+    // mouse (a taller caption would push them away, end the hover and loop: a flicker).
+    var NOTES = ['<span class="mdw-bad">|ρ| &gt; 0.9:</span> the data fix a combination of A and k, not each one (a thin, tilted region).',
+                 'Hover a criterion button to see which feature of the region it acts on.', 'Add a second sampling time at a different moment.'];
+    function reserveNote() {
+      var keep = note.innerHTML, mh = 0;
+      note.style.minHeight = '';
+      NOTES.concat(Object.keys(CAPTION).map(function (c) { return CAPTION[c]; })).forEach(function (t) { note.innerHTML = t; mh = Math.max(mh, note.offsetHeight); });
+      note.innerHTML = keep;
+      if (mh) note.style.minHeight = mh + 'px';
+    }
+    var rsT = null;
+    window.addEventListener('resize', function () { clearTimeout(rsT); rsT = setTimeout(reserveNote, 150); });
     var rhoNote = '';
     function update() {
       st.t.forEach(function (t, j) {
@@ -712,178 +725,124 @@
       focus: function (id) { var q = at(+id); bub.show(q[0], q[1], 't = ' + st.t[+id].toFixed(2)); },
       blur: function () { bub.hide(); }
     });
-    setZoom(st.zoom); build(); refCov = covOf(st.t); update();
+    setZoom(st.zoom); build(); refCov = covOf(st.t); update(); reserveNote();
   }
 
-  // ======================================================================= 3b. sloppy model: the spectrum
-  // y = a1 e^(-k1 t) + a2 e^(-k2 t), four parameters: a classic sloppy model. Six samples; the Fisher
-  // matrix M = Q'Q/sigma^2 of the relative sensitivities (theta dy/dtheta), its eigenvalues, and what D, E,
-  // ORB and SEM make of them. ORB and SEM follow the formulation of their paper.
+  // ======================================================================= 3b. ill-conditioned: a schematic
+  // Illustrative numbers, shaped after case study 1 of the ORB/SEM paper: five parameter directions, the
+  // eigenvalues of the Fisher matrix (log10) and the orthogonal contributions s_k^2 of ORB's deflation
+  // (log10) for the start and for D-, E-, ORB- and SEM-optimal designs. Every derived value (log det,
+  // lambda_min, kappa, psi_ORB, psi_SEM) is computed from them with the paper's formulas, and each design
+  // wins on its own criterion.
   function spectrumWidget(root) {
-    var TH = [1, 1.2, 0.6, 0.35], T1 = 12, TMIN = 0.2, GRID = 0.1, GAP = 0.5, SIG = 0.01, N = 4;
-    var START = [0.4, 0.9, 1.4, 1.9, 2.4, 2.9];
-    var NAMES = ['a₁', 'k₁', 'a₂', 'k₂'];
-    var st = { t: START.slice(), crit: null };
-    h('p', { 'class': 'mdw-lead' }, root, 'Two decaying exponentials, four parameters: a <b>sloppy</b> model. The six samples start early. Let each criterion place them and watch the eigenvalues of the Fisher matrix: their spread is the condition number κ, their balance is what ORB and SEM care about.');
-    var W = 640, H = 250;
-    var svg = svgBox(root, W, H, 'Response with sampling times, eigenvalue spectrum and information shares');
-    var x = scale(0, T1, 44, 318), y = scale(0, 1.7, 200, 22);
-    drawAxes(el('g', null, svg), x, y, { xt: [0, 4, 8, 12], yt: [0, 0.8, 1.6], xl: 'time t', yl: 'y = a₁e^(−k₁t) + a₂e^(−k₂t)' });
-    var cv = [], c1 = [], c2 = [];
-    for (var i = 0; i <= 200; i++) {
-      var t = T1 * i / 200, e1 = TH[0] * Math.exp(-TH[1] * t), e2 = TH[2] * Math.exp(-TH[3] * t);
-      cv.push([x(t), y(e1 + e2)]); c1.push([x(t), y(e1)]); c2.push([x(t), y(e2)]);
-    }
-    el('path', { d: pathD(c1), 'class': 'mdw-l2 mdw-faint' }, svg);
-    el('path', { d: pathD(c2), 'class': 'mdw-l3 mdw-faint' }, svg);
-    el('path', { d: pathD(cv), 'class': 'mdw-l1 mdw-thick' }, svg);
-    var dots = START.map(function () { return el('circle', { r: 5, 'class': 'mdw-obs' }, svg); });
-    // eigenvalue bars (log10), right
-    var bx = scale(0, N, 380, 500), by = scale(-2, 8, 200, 40);
-    drawAxes(el('g', null, svg), bx, by, { xt: [], yt: [0, 4, 8], fy: function (v) { return '10' + String(v).split('').map(function (c) { return '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt(+c); }).join(''); }, yl: 'eigenvalues λ of M' });
-    var bars = [];
-    for (var b = 0; b < N; b++) {
-      bars.push(el('rect', { x: bx(b) + 5, width: 20, rx: 4, 'class': 'mdw-sobol' }, svg));
-      txt(el('text', { x: bx(b) + 15, y: 214, 'text-anchor': 'middle', 'class': 'mdw-tick' }, svg), 'λ' + (b + 1));
-    }
-    var kap = el('text', { x: 440, y: 232, 'text-anchor': 'middle', 'class': 'mdw-label' }, svg);
-    // information shares, a stacked column
-    txt(el('text', { x: 590, y: 24, 'text-anchor': 'middle', 'class': 'mdw-label' }, svg), 'shares λᵢ/Σλ');
-    var shares = [];
-    for (var q = 0; q < N; q++) shares.push(el('rect', { x: 570, width: 40, 'class': 'mdw-share mdw-share' + q }, svg));
-    el('rect', { x: 570, y: 30, width: 40, height: 170, rx: 3, 'class': 'mdw-sharebox' }, svg);
-
-    var right = h('div', { 'class': 'mdw-col' }, root);
-    var S = stats(right, [
-      { key: 'kappa', label: 'condition number κ' }, { key: 'logdet', label: 'log det M (D)' },
-      { key: 'lmin', label: 'λ<sub>min</sub> (E)' },
-      { key: 'orb', label: 'ψ<sub>ORB</sub>', note: 'harmonic mean of the orthogonal contributions s<sub>k</sub>' },
-      { key: 'sem', label: 'ψ<sub>SEM</sub>', note: 'normalised entropy of the shares, 1 = even' },
-      { key: 'sk', label: 's<sub>k</sub> (ORB order)', wide: true }
-    ]);
-    var note = h('p', { 'class': 'mdw-note' }, right);
-    var ctl = bar(root);
-    h('span', { 'class': 'mdw-hint' }, ctl, 'Place the 6 samples by');
-    var cb = {};
-    ['D', 'E', 'ORB', 'SEM'].forEach(function (c) { cb[c] = button(ctl, c + '-optimal', function () { optimise(c); }, 'mdw-primary'); });
-    button(ctl, 'Reset', function () { anim.cancel(); st.t = START.slice(); st.crit = null; update(); });
-    var anim = channel();
-    var CAP = {
-      D: '<b>D</b> maximises det M, the product of the eigenvalues: the largest ones grow most, κ stays large and one or two directions hold almost all the information.',
-      E: '<b>E</b> lifts the smallest eigenvalue: κ falls, but the total information (log det) is lower than with D.',
-      ORB: '<b>ORB</b> deflates the scaled sensitivity columns one by one and maximises the harmonic mean of what each adds independently (s<sub>k</sub>): the weakest independent direction drives the design.',
-      SEM: '<b>SEM</b> maximises the entropy of the shares λᵢ/Σλ: it spreads the information as evenly as the model allows over the four directions.'
+    var CR = ['D', 'E', 'ORB', 'SEM'], N = 5;
+    var DATA = {             // log10 eigenvalues (descending) · log10 s_k^2 (deflation order)
+      start: { l: [6.0, 4.5, 3.0, 1.5, 0.0], s: [6.0, 4.0, 2.6, 1.2, 0.0] },
+      D:     { l: [7.6, 6.2, 4.6, 2.5, 1.0], s: [7.5, 5.5, 3.5, 2.0, 0.8] },
+      E:     { l: [6.0, 5.0, 3.9, 3.1, 2.8], s: [6.0, 4.6, 3.6, 3.0, 2.4] },
+      ORB:   { l: [6.0, 5.3, 4.4, 3.3, 2.6], s: [6.0, 5.0, 4.2, 3.6, 3.2] },
+      SEM:   { l: [6.0, 5.9, 5.6, 3.0, 0.5], s: [6.0, 5.6, 5.0, 2.6, 0.6] }
     };
+    var Q = [['logdet', 'log₁₀ det M', 'D'], ['lmin', 'log₁₀ λmin', 'E'], ['orb', 'ψORB', 'ORB'], ['sem', 'ψSEM', 'SEM']];
+    Object.keys(DATA).forEach(function (k) {
+      var d = DATA[k], lam = d.l.map(function (v) { return Math.pow(10, v); }), sum = lam.reduce(function (a, b) { return a + b; }, 0);
+      d.shares = lam.map(function (v) { return v / sum; });
+      d.logdet = d.l.reduce(function (a, b) { return a + b; }, 0);
+      d.lmin = d.l[N - 1];
+      d.kappa = d.l[0] - d.l[N - 1];
+      d.orb = 1 / d.s.reduce(function (a, v) { return a + 1 / Math.pow(10, v / 2); }, 0);            // (sum 1/s_k)^-1
+      d.sem = -d.shares.reduce(function (a, r) { return a + r * Math.log(r + 1e-15); }, 0) / Math.log(N); // H / log n
+    });
 
-    function sens(t) {                                // relative sensitivities theta_j dy/dtheta_j / sigma
-      var e1 = Math.exp(-TH[1] * t), e2 = Math.exp(-TH[3] * t);
-      return [TH[0] * e1 / SIG, -TH[1] * TH[0] * t * e1 / SIG, TH[2] * e2 / SIG, -TH[3] * TH[2] * t * e2 / SIG];
+    var st = { c: 'start' };
+    h('p', { 'class': 'mdw-lead' }, root, 'A schematic of an ill-conditioned problem with five parameter directions. Pick a design: the panels show what each criterion looks at, and the scoreboard shows that every design is the best on its own criterion and not on the others.');
+    var top = bar(root);
+    var segApi = seg(top, [['start', 'start']].concat(CR.map(function (c) { return [c, c]; })), st.c, function (v) { show(v); }, 'design');
+    var W = 640, H = 330;
+    var svg = svgBox(root, W, H, 'Schematic: scoreboard of four design criteria, eigenvalues, ORB contributions and SEM shares');
+
+    // scoreboard: rows = criteria, one bar per design
+    var sbx = 150, sbw = 380;
+    txt(el('text', { x: 20, y: 16, 'class': 'mdw-colhead' }, svg), 'Scoreboard: each design measured by each criterion (longest bar = best)');
+    var rows = Q.map(function (q, r) {
+      var yy = 28 + r * 30, g = el('g', null, svg);
+      txt(el('text', { x: sbx - 8, y: yy + 14, 'text-anchor': 'end', 'class': 'mdw-tick' }, g), q[1] + ' (' + q[2] + ')');
+      var bars = CR.map(function (c, k) { return el('rect', { x: sbx, y: yy + k * 6.5, height: 5, rx: 2, 'class': 'mdw-sb mdw-sb' + k }, g); });
+      return { bars: bars, val: el('text', { x: sbx + sbw + 8, y: yy + 14, 'class': 'mdw-tick' }, g), key: q[0], owner: q[2] };
+    });
+    CR.forEach(function (c, k) {
+      el('rect', { x: sbx + k * 92, y: 152, width: 12, height: 6, rx: 2, 'class': 'mdw-sb mdw-sb' + k }, svg);
+      txt(el('text', { x: sbx + k * 92 + 16, y: 158, 'class': 'mdw-tick' }, svg), c + '-optimal');
+    });
+
+    // three panels
+    var py0 = 182, py1 = 312, lo = 0, hi = 8, yP = scale(lo, hi, py1, py0 + 18);
+    var fy = function (v) { return '10' + '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt(v); };
+    function panel(x0, x1, title) {
+      var g = el('g', { 'class': 'mdw-cpanel' }, svg);
+      el('rect', { x: x0 - 36, y: py0 - 10, width: x1 - x0 + 44, height: py1 - py0 + 26, rx: 10, 'class': 'mdw-panelbg' }, g);
+      txt(el('text', { x: x0 - 28, y: py0 + 6, 'class': 'mdw-colhead' }, g), title);
+      return g;
     }
-    function fim(ts) {
-      var M = []; for (var i = 0; i < N; i++) { M.push([]); for (var j = 0; j < N; j++) M[i].push(0); }
-      ts.forEach(function (t) { var s = sens(t); for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) M[i][j] += s[i] * s[j]; });
-      return M;
-    }
-    function eigs(M0) {                               // Jacobi, symmetric; eigenvalues sorted descending
-      var A = M0.map(function (r) { return r.slice(); }), n = A.length;
-      for (var sweep = 0; sweep < 60; sweep++) {
-        var off = 0; for (var p = 0; p < n; p++) for (var q = p + 1; q < n; q++) off += A[p][q] * A[p][q];
-        if (off < 1e-24 * (1 + A[0][0] * A[0][0])) break;
-        for (p = 0; p < n; p++) for (q = p + 1; q < n; q++) {
-          if (Math.abs(A[p][q]) < 1e-300) continue;
-          var th = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = (th >= 0 ? 1 : -1) / (Math.abs(th) + Math.sqrt(th * th + 1));
-          var c = 1 / Math.sqrt(t * t + 1), s = t * c;
-          for (var k = 0; k < n; k++) { var akp = A[k][p], akq = A[k][q]; A[k][p] = c * akp - s * akq; A[k][q] = s * akp + c * akq; }
-          for (k = 0; k < n; k++) { var apk = A[p][k], aqk = A[q][k]; A[p][k] = c * apk - s * aqk; A[q][k] = s * apk + c * aqk; }
-        }
-      }
-      return A.map(function (r, i) { return r[i]; }).sort(function (a, b) { return b - a; });
-    }
-    function orb(ts) {                                // paper eqs. 6-13 on the scaled columns
-      var cols = []; for (var j = 0; j < N; j++) cols.push(ts.map(function (t) { return sens(t)[j]; }));
-      var res = cols.map(function (c) { return c.slice(); }), used = [], sk = [];
-      var nrm = function (v) { return Math.sqrt(v.reduce(function (a, b) { return a + b * b; }, 0)); };
+    var gA = panel(54, 194, 'D, E: eigenvalues λᵢ'), xA = scale(0, N, 54, 194);
+    drawAxes(el('g', null, gA), xA, yP, { xt: [], yt: [0, 4, 8], fy: fy });
+    var barsA = [0, 1, 2, 3, 4].map(function (k) { return el('rect', { x: xA(k) + 5, width: 18, rx: 3, 'class': 'mdw-sobol' }, gA); });
+    var kapT = el('text', { x: 194, y: py0 + 6, 'text-anchor': 'end', 'class': 'mdw-tick' }, gA);
+    var gB = panel(272, 412, 'ORB: contributions sₖ²'), xB = scale(0, N, 272, 412);
+    drawAxes(el('g', null, gB), xB, yP, { xt: [], yt: [0, 4, 8], fy: fy });
+    var barsB = [0, 1, 2, 3, 4].map(function (k) { return el('rect', { x: xB(k) + 5, width: 18, rx: 3, 'class': 'mdw-orbbar' }, gB); });
+    var hmB = el('line', { x1: xB(0), x2: xB(N), 'class': 'mdw-hmean' }, gB);
+    var gC = panel(488, 600, 'SEM: shares λᵢ/Σλ');
+    var shares = [0, 1, 2, 3, 4].map(function (k) { return el('rect', { x: 488, width: 40, 'class': 'mdw-share mdw-share' + k }, gC); });
+    el('rect', { x: 488, y: py0 + 18, width: 40, height: py1 - py0 - 18, rx: 3, 'class': 'mdw-sharebox' }, gC);
+    var shT = el('text', { x: 536, y: py0 + 40, 'class': 'mdw-tick' }, gC), entT = el('text', { x: 536, y: py0 + 58, 'class': 'mdw-label' }, gC);
+
+    var note = h('p', { 'class': 'mdw-note' }, root);
+    var CAP = {
+      start: 'Before the design the eigenvalues span six orders of magnitude (κ = 10⁶): one direction holds almost all the information, the last one almost none. Pick a design.',
+      D: '<b>D</b> maximises log det M = Σ log λᵢ and wins the first row; the largest eigenvalues grow most, κ stays large and the weakest directions gain little.',
+      E: '<b>E</b> maximises λmin, the smallest bar on the left, and wins the second row, at some cost in total information.',
+      ORB: '<b>ORB</b> maximises the harmonic mean of the orthogonal contributions sₖ (dashed line), so the weakest independent contribution drives it; it wins the third row, keeps log det close to D and κ low.',
+      SEM: '<b>SEM</b> maximises the entropy of the shares and wins the last row: the large shares even out, but one direction can stay weakly informed (κ grows).'
+    };
+    var mh = 0; Object.keys(CAP).forEach(function (k) { note.innerHTML = CAP[k]; mh = Math.max(mh, note.offsetHeight); }); if (mh) note.style.minHeight = mh + 'px';
+
+    var anim = channel(), shown = null;
+    function vec(c) { var d = DATA[c]; return d.l.concat(d.s, d.shares, [Math.log10(d.orb * d.orb)]); }
+    function draw(v, c) {
+      var d = DATA[c];
       for (var k = 0; k < N; k++) {
-        var best = -1, bn = 0;
-        for (j = 0; j < N; j++) if (used.indexOf(j) < 0) { var nn = nrm(res[j]); if (nn > bn) { bn = nn; best = j; } }
-        if (best < 0 || bn < 1e-9 * (sk[0] || 1)) break;
-        sk.push(bn); used.push(best);
-        var u = res[best].map(function (v) { return v / bn; });       // remove that direction from every residual
-        for (j = 0; j < N; j++) if (used.indexOf(j) < 0) {
-          var d = res[j].reduce(function (a, v, i) { return a + v * u[i]; }, 0);
-          res[j] = res[j].map(function (v, i) { return v - d * u[i]; });
-        }
+        var a = yP(clamp(v[k], lo, hi)); set(barsA[k], { y: a.toFixed(1), height: Math.max(1, yP(lo) - a).toFixed(1) });
+        var b = yP(clamp(v[N + k], lo, hi)); set(barsB[k], { y: b.toFixed(1), height: Math.max(1, yP(lo) - b).toFixed(1) });
       }
-      var inv = sk.reduce(function (a, v) { return a + 1 / v; }, 0);
-      return { sk: sk, order: used, psi: sk.length ? 1 / inv : 0 };
+      var hm = yP(clamp(v[3 * N], lo, hi)); set(hmB, { y1: hm.toFixed(1), y2: hm.toFixed(1) });
+      var y0 = py1, sh = v.slice(2 * N, 3 * N), tot = sh.reduce(function (a, s) { return a + Math.max(s, 0); }, 0) || 1;
+      sh.forEach(function (s, i) { var hh = (py1 - py0 - 18) * Math.max(s, 0) / tot; set(shares[i], { y: (y0 - hh).toFixed(1), height: hh.toFixed(1) }); y0 -= hh; });
+      txt(shT, 'largest ' + Math.round(100 * d.shares[0]) + ' %'); txt(entT, 'ψSEM = ' + d.sem.toFixed(2));
+      txt(kapT, 'κ = 10^' + d.kappa.toFixed(1));
     }
-    function sem(l) {
-      var lp = l.filter(function (v) { return v > 1e-9; }), sum = lp.reduce(function (a, b) { return a + b; }, 0);
-      if (lp.length < 2) return 0;
-      var H = 0; lp.forEach(function (v) { var r = v / sum; H -= r * Math.log(r + 1e-15); });
-      return H / Math.log(lp.length);
-    }
-    function crit(ts, which) {
-      if (which === 'ORB') return orb(ts).psi;
-      var l = eigs(fim(ts));
-      if (which === 'SEM') return sem(l);
-      if (which === 'E') return l[N - 1];
-      return l.reduce(function (a, v) { return a + Math.log(Math.max(v, 1e-300)); }, 0);   // D: log det
-    }
-    function feasible(t, j, ts) {
-      if (t < TMIN - 1e-9 || t > T1 + 1e-9) return false;
-      for (var i = 0; i < ts.length; i++) if (i !== j && Math.abs(ts[i] - t) < GAP - 1e-9) return false;
-      return true;
-    }
-    function optimise(which) {
-      var grid = []; for (var q = Math.round(TMIN / GRID); q <= Math.round(T1 / GRID); q++) grid.push(q * GRID);
-      var r = rng(7), starts = [st.t.slice()];
-      for (var s = 0; s < 6; s++) {
-        var ts = [];
-        for (var j = 0; j < st.t.length; j++)
-          for (var tries = 0; tries < 300; tries++) { var c = grid[Math.floor(r.u() * grid.length)]; if (feasible(c, -1, ts)) { ts.push(c); break; } }
-        if (ts.length === st.t.length) starts.push(ts);
-      }
-      var best = null, bv = -Infinity;
-      starts.forEach(function (ts0) {
-        var ts = ts0.slice(), v = crit(ts, which), it = 0, imp = true;
-        while (imp && it++ < 40) {
-          imp = false;
-          for (var j = 0; j < ts.length; j++) {
-            var keep = ts[j];
-            for (var q = 0; q < grid.length; q++) {
-              if (!feasible(grid[q], j, ts)) continue;
-              ts[j] = grid[q]; var w = crit(ts, which);
-              if (w > v + 1e-12 * Math.abs(v)) { v = w; keep = grid[q]; imp = true; }
-            }
-            ts[j] = keep;
-          }
-        }
-        if (v > bv) { bv = v; best = ts.slice(); }
+    function board() {
+      rows.forEach(function (r) {
+        var vals = CR.map(function (c) { return DATA[c][r.key]; }), base = DATA.start[r.key], mx = Math.max.apply(null, vals);
+        r.bars.forEach(function (b, k) {
+          var w = r.key === 'logdet' || r.key === 'lmin' ? (vals[k] - base) / (mx - base) : vals[k] / mx;
+          set(b, { width: (sbw * clamp(w, 0.02, 1)).toFixed(1) });
+          b.classList.toggle('mdw-win', vals[k] === mx);
+          b.classList.toggle('mdw-dim', st.c !== 'start' && CR[k] !== st.c);
+        });
+        txt(r.val, st.c === 'start' ? '' : fmt(DATA[st.c][r.key], r.key === 'sem' ? 2 : 1));
       });
-      if (!best) return;
-      var from = st.t.slice().sort(function (a, b) { return a - b; }), to = best.sort(function (a, b) { return a - b; });
-      st.crit = which;
-      anim(from, to, 900, function (v) { st.t = v; update(); }, function () { st.t = to; update(); });
     }
-    function update() {
-      st.t.forEach(function (t, j) { set(dots[j], { cx: x(t).toFixed(1), cy: y(TH[0] * Math.exp(-TH[1] * t) + TH[2] * Math.exp(-TH[3] * t)).toFixed(1) }); });
-      Object.keys(cb).forEach(function (c) { cb[c].classList.toggle('md-on', st.crit === c); });
-      var l = eigs(fim(st.t)), lp = l.map(function (v) { return Math.max(v, 1e-2); });
-      lp.forEach(function (v, i) { var lv = clamp(Math.log10(v), -2, 8); set(bars[i], { y: by(lv).toFixed(1), height: Math.max(1, by(-2) - by(lv)).toFixed(1) }); });
-      var sum = l.reduce(function (a, v) { return a + Math.max(v, 0); }, 0), y0 = 200;
-      l.forEach(function (v, i) { var hgt = 170 * Math.max(v, 0) / sum; set(shares[i], { y: (y0 - hgt).toFixed(1), height: hgt.toFixed(1) }); y0 -= hgt; });
-      var kappa = l[0] / Math.max(l[N - 1], 1e-300), o = orb(st.t);
-      txt(kap, 'κ = 10^' + Math.log10(kappa).toFixed(1));
-      S.set('kappa', '10<sup>' + Math.log10(kappa).toFixed(1) + '</sup>', kappa > 1e3);
-      S.set('logdet', fmt(l.reduce(function (a, v) { return a + Math.log(Math.max(v, 1e-300)); }, 0), 1), st.crit === 'D');
-      S.set('lmin', fmt(l[N - 1], 3), st.crit === 'E');
-      S.set('orb', fmt(o.psi, 3), st.crit === 'ORB');
-      S.set('sem', fmt(sem(l), 3), st.crit === 'SEM');
-      S.set('sk', o.sk.map(function (v, i) { return NAMES[o.order[i]] + ' ' + fmt(v, 0); }).join(' · '), st.crit === 'ORB');
-      note.innerHTML = st.crit ? CAP[st.crit] : 'Early samples only: the slow exponential (a₂, k₂) is barely seen, κ is huge and one direction holds nearly all the information.';
+    function show(c) {
+      st.c = c; segApi.set(c);
+      [gA, gB, gC].forEach(function (g, i) { g.classList.toggle('mdw-on', (i === 0 && (c === 'D' || c === 'E')) || (i === 1 && c === 'ORB') || (i === 2 && c === 'SEM')); });
+      barsA.forEach(function (b, k) { b.classList.toggle('mdw-hot', c === 'E' && k === N - 1); });
+      note.innerHTML = CAP[c];
+      board();
+      var to = vec(c), from = shown || to; shown = to;
+      anim(from, to, 800, function (v) { draw(v, c); }, function () { draw(to, c); });
     }
-    update();
+    show('start');
   }
 
   // ======================================================================= 3. rival models

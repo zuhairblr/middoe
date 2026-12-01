@@ -297,3 +297,19 @@ table.mdw-xl { border-collapse: collapse; font-size: .76rem; font-variant-numeri
 .mdw-share2 { fill: var(--mdw-c3); }
 .mdw-share3 { fill: #9b6bd6; }
 .mdw-share { stroke: var(--mdw-bg, #fff); stroke-width: 1; }
+/* the ill-conditioned-model figure: one panel per criterion's quantity, the chosen one highlighted */
+.mdw-panelbg { fill: none; stroke: var(--mdw-line); stroke-width: 1; transition: stroke .2s, fill .2s; }
+.mdw-cpanel.mdw-on .mdw-panelbg { stroke: var(--mdw-c1); stroke-width: 2; fill: rgba(42, 120, 214, .06); }
+.mdw-orbbar { fill: var(--mdw-c2); }
+.mdw-sobol.mdw-hot { fill: var(--mdw-c2); }
+.mdw-hmean { stroke: var(--mdw-ink, currentColor); stroke-width: 1.6; stroke-dasharray: 5 3; }
+.mdw-kappa { fill: none; stroke: var(--mdw-mute); stroke-width: 1.2; }
+.mdw-traj { fill: none; stroke-width: 1.4; opacity: .35; transition: opacity .2s, stroke-width .2s; }
+.mdw-traj.mdw-on { opacity: 1; stroke-width: 2.6; }
+.mdw-traj0 { stroke: var(--mdw-c1); } .mdw-traj1 { stroke: #9b6bd6; } .mdw-traj2 { stroke: var(--mdw-c2); } .mdw-traj3 { stroke: var(--mdw-c3); }
+.mdw-share4 { fill: #c9a227; }
+/* scoreboard of the ill-conditioned schematic */
+.mdw-sb { transition: width .5s, opacity .2s; }
+.mdw-sb0 { fill: var(--mdw-c1); } .mdw-sb1 { fill: #9b6bd6; } .mdw-sb2 { fill: var(--mdw-c2); } .mdw-sb3 { fill: var(--mdw-c3); }
+.mdw-sb.mdw-win { stroke: var(--mdw-ink); stroke-width: 1.2; }
+.mdw-sb.mdw-dim { opacity: .28; }

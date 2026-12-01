@@ -1,6 +1,22 @@
 Changelog
 =========
 
+1.1.2
+-----
+
+Documentation; the code is the same as 1.1.1.
+
+- :doc:`ug_interactive`: the figure on ill-conditioned problems (:ref:`ia-spectrum`) is now a schematic
+  that shows what each criterion acts on (eigenvalues for D and E, the orthogonal contributions for
+  ORB, the eigenvalue shares for SEM) and a scoreboard in which every design wins on its own criterion.
+- The "Where to sample" figure no longer flickers when the mouse is over the ORB or SEM button.
+- Three styles in the colours of the MIDDoE logo and in a coding font (JetBrains Mono): one for the
+  name :md-brand:`MIDDoE`, one for versions of the 1.0 line (:md-ver:`1.0.0`), one for versions of the
+  1.1 line toward 2.0 (:md-ver110:`1.1.2`).
+- Citation: MIDDoE 1.0, MIDDoE 2.0 (ORB and SEM) and MIDDoE applications, with the conference paper
+  under other MIDDoE sources (front page and README). Applications now also list the ACS
+  Sustainable Chem. Eng. paper on an ionic-state carbonation model and the doctoral thesis.
+
 1.1.1
 -----
 

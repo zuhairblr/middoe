@@ -5,7 +5,7 @@
 <h1 align="center">MIDDoE: Model Identification, Discrimination and Design of Experiments</h1>
 
 <p align="center">
-    <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/badge/PyPI-v1.1.1-blue?logo=pypi&logoColor=white" alt="PyPI version 1.1.1"></a>
+    <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/badge/PyPI-v1.1.2-blue?logo=pypi&logoColor=white" alt="PyPI version 1.1.2"></a>
     <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/pypi/pyversions/middoe?label=Python&cacheSeconds=3600" alt="Python versions"></a>
     <a href="https://middoe.readthedocs.io/en/latest/"><img src="https://img.shields.io/readthedocs/middoe?label=docs&cacheSeconds=3600" alt="Documentation"></a>
     <a href="https://doi.org/10.1016/j.dche.2025.100276"><img src="https://img.shields.io/badge/paper-DCHE%202025-informational" alt="Paper"></a>
@@ -121,29 +121,43 @@ MIT License. See the `LICENSE` file.
 
 If you use MIDDoE in your research, please cite:
 
-1. Tabrizi, Z., Barbera, E., Leal da Silva, W.R., & Bezzo, F. (2025).
-   MIDDoE: An MBDoE Python package for model identification, discrimination, and calibration.
-   *Digital Chemical Engineering*, 17, 100276.
-   [https://doi.org/10.1016/j.dche.2025.100276](https://doi.org/10.1016/j.dche.2025.100276)
+**MIDDoE 1.0**, the package: model identification, discrimination and calibration.
 
-2. Tabrizi, S.Z.B., Barbera, E., Da Silva, W.R.L., & Bezzo, F. (2025).
-   A Python/Numpy-based package to support model discrimination and identification.
-   In J.F.M. Van Impe et al. (Eds.), *Systems and Control Transactions*, 4, 1282-1287.
-   [https://doi.org/10.69997/sct.192104](https://doi.org/10.69997/sct.192104)
+Tabrizi, Z., Barbera, E., Leal da Silva, W.R., & Bezzo, F. (2025).
+MIDDoE: An MBDoE Python package for model identification, discrimination, and calibration.
+*Digital Chemical Engineering*, 17, 100276.
+[https://doi.org/10.1016/j.dche.2025.100276](https://doi.org/10.1016/j.dche.2025.100276)
 
-For the design criteria for ill-conditioned systems (ORB and SEM), please also cite:
+**MIDDoE 2.0**, design for ill-conditioned systems, the ORB and SEM criteria (please also cite MIDDoE 1.0).
 
-3. Tabrizi, Z., Leal da Silva, W.R., & Bezzo, F. (2026).
-   Two novel criteria for model-based design of experiments in ill-conditioned systems.
-   *Computers & Chemical Engineering*, 214, 109806.
-   [https://doi.org/10.1016/j.compchemeng.2026.109806](https://doi.org/10.1016/j.compchemeng.2026.109806)
+Tabrizi, Z., Leal da Silva, W.R., & Bezzo, F. (2026).
+Two novel criteria for model-based design of experiments in ill-conditioned systems.
+*Computers & Chemical Engineering*, 214, 109806.
+[https://doi.org/10.1016/j.compchemeng.2026.109806](https://doi.org/10.1016/j.compchemeng.2026.109806)
 
-### Applied in
+**MIDDoE applications**, for example:
 
 Tabrizi, Z., Rodriguez, C., Barbera, E., Leal da Silva, W.R., & Bezzo, F. (2025).
 Wet Carbonation of Industrial Recycled Concrete Fines: Experimental Study and Reaction Kinetic Modeling.
 *Ind Eng Chem Res*, 64(45), 21412–21425.
 [https://doi.org/10.1021/acs.iecr.5c02835](https://doi.org/10.1021/acs.iecr.5c02835)
+
+Tabrizi, Z., Barbera, E., Leal da Silva, W.R., & Bezzo, F. (2026).
+A Multiscale and Multiphase Ionic-State Kinetic Model for Direct Aqueous Carbonation of Cementitious Materials.
+*ACS Sustainable Chem Eng*.
+[https://doi.org/10.1021/acssuschemeng.6c07731](https://doi.org/10.1021/acssuschemeng.6c07731)
+
+Bolourchian Tabrizi, S.Z. (2026).
+Optimisation of the experimental information for kinetic modelling of mineral carbonation reactions.
+Doctoral thesis, University of Padova.
+[https://hdl.handle.net/11577/3602758](https://hdl.handle.net/11577/3602758)
+
+**Other MIDDoE sources:**
+
+Tabrizi, S.Z.B., Barbera, E., Da Silva, W.R.L., & Bezzo, F. (2025).
+A Python/Numpy-based package to support model discrimination and identification.
+In J.F.M. Van Impe et al. (Eds.), *Systems and Control Transactions*, 4, 1282-1287.
+[https://doi.org/10.69997/sct.192104](https://doi.org/10.69997/sct.192104)
 
 ---
 

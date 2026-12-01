@@ -38,8 +38,11 @@ rst_epilog = f"""
    :alt: PyPI version {release}
 """
 
-# MIDDoE versions written by hand, in the brand style: :md-ver:`v1.0.0` (:md-ver110: is the same role)
+# The brand by hand: :md-brand:`MIDDoE`, versions of the 1.0 line :md-ver:`1.0`, of the 1.1 line
+# toward 2.0 :md-ver110:`2.0` (middoe.css)
 rst_prolog = """
+.. role:: md-brand
+   :class: md-brand
 .. role:: md-ver
    :class: md-ver md-ver-100
 .. role:: md-ver110
@@ -84,7 +87,7 @@ html_theme = 'pydata_sphinx_theme'
 html_static_path = ['_static']
 html_extra_path = ['_extra']                    # llms.txt at the site root
 templates_path = ['_templates']
-html_css_files = ['https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&display=swap',
+html_css_files = ['https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@800&display=swap',
                   'middoe.css', 'middoe-widgets.css']
 html_js_files = ['middoe.js', 'middoe-widgets.js']
 html_title = 'MIDDoE'

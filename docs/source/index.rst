@@ -144,29 +144,45 @@ MBDoE Excel and text reports (see the :doc:`api`).
 If you use it in your research, please cite:
 
 .. tab-set::
+   :class: md-cite
 
-   .. tab-item:: MIDDoE
+   .. tab-item:: :md-brand:`MIDDoE` :md-ver:`1.0`
+
+      The package: model identification, discrimination and calibration.
 
       Tabrizi, Z., Barbera, E., Leal da Silva, W.R., & Bezzo, F. (2025). MIDDoE: An MBDoE Python
       package for model identification, discrimination, and calibration. *Digital Chemical
       Engineering*, 17, 100276. https://doi.org/10.1016/j.dche.2025.100276
 
-   .. tab-item:: Conference paper
+   .. tab-item:: :md-brand:`MIDDoE` :md-ver110:`2.0`
 
-      Tabrizi, S.Z.B., Barbera, E., Da Silva, W.R.L., & Bezzo, F. (2025). A Python/Numpy-based
-      package to support model discrimination and identification. In J.F.M. Van Impe et al. (Eds.),
-      *Systems and Control Transactions*, 4, 1282–1287. https://doi.org/10.69997/sct.192104
+      Design for ill-conditioned systems, the ORB and SEM criteria (please also cite the
+      :md-brand:`MIDDoE` :md-ver:`1.0` paper):
 
-   .. tab-item:: ORB & SEM criteria
-
-      For the design criteria for ill-conditioned systems, please also cite: Tabrizi, Z., Leal da
-      Silva, W.R., & Bezzo, F. (2026). Two novel criteria for model-based design of experiments in
-      ill-conditioned systems. *Computers & Chemical Engineering*, 214, 109806.
+      Tabrizi, Z., Leal da Silva, W.R., & Bezzo, F. (2026). Two novel criteria for model-based design
+      of experiments in ill-conditioned systems. *Computers & Chemical Engineering*, 214, 109806.
       https://doi.org/10.1016/j.compchemeng.2026.109806
 
-Applied in, for example: Tabrizi, Z., Rodriguez, C., Barbera, E., Leal da Silva, W.R., & Bezzo, F.
-(2025). Wet carbonation of industrial recycled concrete fines: experimental study and reaction
-kinetic modeling. *Ind. Eng. Chem. Res.*, 64(45), 21412–21425. https://doi.org/10.1021/acs.iecr.5c02835
+   .. tab-item:: :md-brand:`MIDDoE` applications
+
+      Applied in, for example:
+
+      Tabrizi, Z., Rodriguez, C., Barbera, E., Leal da Silva, W.R., & Bezzo, F. (2025). Wet
+      carbonation of industrial recycled concrete fines: experimental study and reaction kinetic
+      modeling. *Ind. Eng. Chem. Res.*, 64(45), 21412–21425. https://doi.org/10.1021/acs.iecr.5c02835
+
+      Tabrizi, Z., Barbera, E., Leal da Silva, W.R., & Bezzo, F. (2026). A multiscale and multiphase
+      ionic-state kinetic model for direct aqueous carbonation of cementitious materials. *ACS
+      Sustainable Chem. Eng.* https://doi.org/10.1021/acssuschemeng.6c07731
+
+      Bolourchian Tabrizi, S.Z. (2026). Optimisation of the experimental information for kinetic
+      modelling of mineral carbonation reactions. Doctoral thesis, University of Padova.
+      https://hdl.handle.net/11577/3602758
+
+**Other** :md-brand:`MIDDoE` **sources:** Tabrizi, S.Z.B., Barbera, E., Da Silva, W.R.L., & Bezzo, F.
+(2025). A Python/Numpy-based package to support model discrimination and identification. In J.F.M.
+Van Impe et al. (Eds.), *Systems and Control Transactions*, 4, 1282–1287.
+https://doi.org/10.69997/sct.192104
 
 **Source code** on `GitHub <https://github.com/zuhairblr/middoe>`__ · **package** on
 `PyPI <https://pypi.org/project/middoe/>`__ · **questions and bug reports** in the
