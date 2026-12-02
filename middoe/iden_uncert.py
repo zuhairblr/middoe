@@ -387,7 +387,7 @@
 #         if V is None:
 #             raise ValueError(f"No bootstrap v matrix found for model '{solver}'")
 #         M = np.linalg.pinv(V)
-#         logger.info(f"Using bootstrap var–cov for {solver}")
+#         logger.info(f"Using bootstrap var-cov for {solver}")
 #
 #     else:
 #         raise ValueError(f"Unknown varcov option '{varcov}'")
@@ -420,9 +420,9 @@
 #     )
 #     ill_report['summary'] = (
 #         f"Rank(Q)={ill_report.get('Q_rank','?')}/{n_active}, "
-#         f"cond(Q)≈{ill_report.get('Q_cond',np.nan):.2e}, "
-#         f"cond(M)≈{ill_report.get('M_cond',np.nan):.2e}, "
-#         f"λ_min(M)≈{ill_report.get('M_min_eig',np.nan):.2e}; "
+#         f"cond(Q)~{ill_report.get('Q_cond',np.nan):.2e}, "
+#         f"cond(M)~{ill_report.get('M_cond',np.nan):.2e}, "
+#         f"lambda_min(M)~{ill_report.get('M_min_eig',np.nan):.2e}; "
 #         f"{'ILL-CONDITIONED' if ill_report['is_ill_conditioned'] else 'OK'}"
 #     )
 #
@@ -518,7 +518,7 @@
 #         }
 #         res['P'] = ((1 / (res['Chi']) ** 2) / sum_of_chi_squared) * 100
 #         if logging_flag:
-#             logger.info(f"Solver {solver}: Estimated θ = {scpr}")
+#             logger.info(f"Solver {solver}: Estimated theta = {scpr}")
 #             logger.info(f"Solver {solver}: t-val = {res['t_values']}")
 #             # logger.info(f"Solver {solver}: active = {res['optimization_result'][solver]['activeparams']}")
 #     return (
@@ -1491,7 +1491,7 @@ def _uncert_metrics(
         # V is full size with zero rows/columns for fixed parameters; the information
         # matrix is that of the active parameters (as for 'M' and 'H')
         M = np.linalg.pinv(np.asarray(V, float)[np.ix_(active_idx, active_idx)])
-        logger.info(f"Using bootstrap var–cov for {solver}")
+        logger.info(f"Using bootstrap var-cov for {solver}")
 
     else:
         raise ValueError(f"Unknown varcov option '{varcov}'")
@@ -1531,9 +1531,9 @@ def _uncert_metrics(
     )
     ill_report['summary'] = (
         f"(scaled) Rank(Q)={ill_report.get('Q_rank','?')}/{n_active}, "
-        f"cond(Q)≈{ill_report.get('Q_cond',np.nan):.2e}, "
-        f"cond(M)≈{ill_report.get('M_cond',np.nan):.2e}, "
-        f"λ_min(M)≈{ill_report.get('M_min_eig',np.nan):.2e}; "
+        f"cond(Q)~{ill_report.get('Q_cond',np.nan):.2e}, "
+        f"cond(M)~{ill_report.get('M_cond',np.nan):.2e}, "
+        f"lambda_min(M)~{ill_report.get('M_min_eig',np.nan):.2e}; "
         f"{'ILL-CONDITIONED' if ill_report['is_ill_conditioned'] else 'OK'}"
     )
 
@@ -1726,7 +1726,7 @@ def _report(result, mutation, models, logging_flag):
         }
         res['P'] = (weights[solver] / sum_of_chi_squared) * 100
         if logging_flag:
-            logger.info(f"Solver {solver}: Estimated θ = {scpr}")
+            logger.info(f"Solver {solver}: Estimated theta = {scpr}")
             logger.info(f"Solver {solver}: t-val = {res['t_values']}")
     return (
         scaled_params,

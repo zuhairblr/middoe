@@ -1,6 +1,18 @@
 Changelog
 =========
 
+1.1.9
+-----
+
+Fix: console output on Windows.
+
+- ``expera`` no longer stops with ``UnicodeEncodeError`` when its output goes to a file or a pipe on
+  Windows (the default cp1252 code page): its "saved to" line printed a check mark, now ``[OK]``.
+- The log lines of ``uncert`` (the conditioning diagnostics ``cond(Q)~``, ``cond(M)~``, ``lambda_min(M)~``,
+  the bootstrap var-cov line) and of the estimates (``Estimated theta``) are plain ASCII, so they no
+  longer print a ``--- Logging error ---`` traceback there. Plot labels and the UTF-8 summary file
+  keep their symbols.
+
 1.1.8
 -----
 
