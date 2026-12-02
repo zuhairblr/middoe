@@ -791,3 +791,60 @@ html[data-theme="dark"] .md-navlogo {
 .md-navlogo .md-lg-l, .md-navlogo .md-lg-eye { opacity: 1; animation: none; }
 html[data-theme="dark"] .md-navlogo .md-lg-eye { filter: drop-shadow(0 0 5px var(--lg-glow)); }
 .navbar-brand.logo.md-navlogo img { display: none; }
+
+/* ======================================================================= menus that respond */
+/* top bar: frosted glass once the page scrolls, a soft light under the pointer */
+.bd-header { transition: background-color .3s ease, box-shadow .3s ease, backdrop-filter .3s ease; }
+.bd-header.md-scrolled {
+  background-color: color-mix(in srgb, var(--pst-color-on-background) 78%, transparent) !important;
+  -webkit-backdrop-filter: saturate(1.6) blur(14px); backdrop-filter: saturate(1.6) blur(14px);
+  box-shadow: 0 1px 0 var(--pst-color-border), 0 10px 30px -22px rgba(15, 30, 60, .5);
+}
+.bd-header::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .35s ease;
+  background: radial-gradient(220px 90px at var(--md-mx, 50%) var(--md-my, 50%), color-mix(in srgb, var(--md-coral) 16%, transparent), transparent 70%);
+}
+.bd-header.md-lit::after { opacity: 1; }
+.bd-header .navbar-header-items { position: relative; z-index: 1; }
+
+/* the gliding highlight */
+.md-glide {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; border-radius: 10px; opacity: 0;
+  transition: transform .32s cubic-bezier(.3, .8, .25, 1), width .32s cubic-bezier(.3, .8, .25, 1), height .32s ease, opacity .2s ease;
+}
+.md-glide.md-on { opacity: 1; }
+.md-glide.md-jump { transition: none; }
+.md-glide-top { background: var(--md-accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--md-accent) 18%, transparent); border-radius: 999px; }
+.md-glide-side { background: var(--md-accent-soft); border-radius: 8px; }
+.md-glide-toc { background: var(--md-accent-soft); border-radius: 6px; }
+.bd-header .navbar-nav > li, .md-globalnav li > a, .md-toc a.nav-link { position: relative; z-index: 1; }
+.bd-header .navbar-nav > li > a.nav-link { transition: color .2s ease; }
+.bd-header .navbar-nav > li > a.nav-link:hover { color: var(--md-accent) !important; text-decoration: none; }
+.md-globalnav li > a { transition: color .2s ease, padding-left .25s ease; }
+.md-globalnav li > a:hover { text-decoration: none; padding-left: .3rem; color: var(--md-accent); }
+
+/* left menu: the current page carries the spectrum */
+.md-globalnav a.md-here { color: var(--pst-color-text-base) !important; font-weight: 650; }
+.md-globalnav a.md-here::before {
+  content: ''; position: absolute; left: -.55rem; top: 18%; bottom: 18%; width: 3px; border-radius: 3px; background: var(--md-spectrum);
+}
+
+/* "On this page": a line that fills as the page is read, a marker on the section in view */
+.md-toc { padding-left: .7rem; }
+.md-toc-line { position: absolute; left: 0; width: 2px; border-radius: 2px; background: var(--pst-color-border); overflow: hidden; }
+.md-toc-fill { position: absolute; inset: 0; background: linear-gradient(180deg, var(--md-navy), var(--md-crimson), var(--md-coral));
+  transform-origin: top; transform: scaleY(0); }
+.md-toc-mark { position: absolute; left: -2px; top: 0; width: 6px; border-radius: 4px; background: var(--md-crimson); opacity: 0;
+  box-shadow: 0 0 10px color-mix(in srgb, var(--md-coral) 60%, transparent);
+  transition: transform .35s cubic-bezier(.3, .8, .25, 1), height .35s ease, opacity .25s ease; }
+.md-toc-mark.md-on { opacity: 1; }
+.md-toc a.nav-link.active { color: var(--pst-color-text-base) !important; font-weight: 600; }
+.bd-sidebar-secondary .md-toc a.nav-link.active { box-shadow: none !important; border-left-color: transparent !important; }
+
+/* icon buttons in the top bar lift a little */
+.bd-header .pst-navbar-icon, .bd-header .md-classic-btn { transition: transform .2s ease, color .2s ease; }
+.bd-header .pst-navbar-icon:hover { transform: translateY(-1px); color: var(--md-accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .md-glide, .md-toc-mark, .md-globalnav li > a { transition: none !important; }
+}

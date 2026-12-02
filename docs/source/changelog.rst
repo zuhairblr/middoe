@@ -1,6 +1,23 @@
 Changelog
 =========
 
+1.1.7
+-----
+
+Documentation; the code is the same as 1.1.6.
+
+- :doc:`ug_setup` (:ref:`setup-builder`): a study builder and advisor. Describe the problem once (inputs, outputs, models,
+  parameters, noise, starting guess, smoothness and cost of the model, conditioning) and it writes
+  ``system``, ``models``, ``insilicos``, ``iden_opt``, ``gsa``, ``des_opt`` and a ``run.py`` for the first two
+  rounds. It recommends every setting from the problem (the size and feasibility of the design space,
+  the width of the parameter space, the measurements per parameter, the chance of several minima, the
+  conditioning, the cost of the model), says why, and lets any value be overridden; it checks the set-up
+  as you type.
+- Menus that respond: the top bar turns to frosted glass when the page scrolls and a soft light follows
+  the pointer; in the top bar, the left menu and "On this page" a highlight glides to the item under the
+  pointer and back to the current one; "On this page" has a marker on the section in view and a line
+  that fills as the page is read.
+
 1.1.6
 -----
 

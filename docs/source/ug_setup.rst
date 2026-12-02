@@ -125,6 +125,22 @@ Four dictionaries hold everything. Open one to see what it contains; the
              'plt': True,
          }
 
+.. _setup-builder:
+
+Build them with the advisor
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Describe your problem once and the builder writes all the dictionaries and a ``run.py`` that runs the
+first two rounds. It also **recommends the settings** from what you describe: the size and feasibility of
+the design space, the width of the parameter space, the measurements per parameter, the chance of
+several minima (non-convexity), the conditioning, the noise and the cost of one simulation. Every
+recommendation says why, follows :doc:`ug_settings`, and can be overridden; the panel on the right checks
+the set-up as you type (switches and samples that do not fit, bounds, too few data).
+
+.. raw:: html
+
+   <div class="mdw" data-widget="study"></div>
+
 .. _setup-designspace:
 
 See the design space your ``system`` defines

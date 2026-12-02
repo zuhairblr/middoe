@@ -511,3 +511,127 @@ document.addEventListener('click', function (e) {
   function boot() { document.querySelectorAll('.md-logo, .md-navlogo').forEach(function (n) { try { logo(n); } catch (e) { if (window.console) console.error('[middoe]', e); } }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+// ======================================================================= menus that respond
+// The top bar turns to frosted glass once the page scrolls and a soft light follows the pointer over
+// it; in the top bar, the left menu and "On this page", a highlight glides to the item under the
+// pointer and back to the current one; "On this page" also has a marker that slides to the section in
+// view and a line that fills as the page is read.
+(function () {
+  'use strict';
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var FINE = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+
+  function header() {
+    var hd = document.querySelector('.bd-header');
+    if (!hd) return;
+    var tick = false;
+    function paint() { tick = false; hd.classList.toggle('md-scrolled', (window.scrollY || 0) > 8); }
+    window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(paint); } }, { passive: true });
+    paint();
+    if (!FINE || REDUCED) return;
+    hd.addEventListener('pointermove', function (e) {
+      var r = hd.getBoundingClientRect();
+      hd.style.setProperty('--md-mx', (e.clientX - r.left) + 'px');
+      hd.style.setProperty('--md-my', (e.clientY - r.top) + 'px');
+      hd.classList.add('md-lit');
+    });
+    hd.addEventListener('pointerleave', function () { hd.classList.remove('md-lit'); });
+  }
+
+  // a highlight that glides between the items of a list
+  function glider(box, items, isCurrent, cls) {
+    if (!box || !items.length) return null;
+    var g = document.createElement('span');
+    g.className = 'md-glide ' + (cls || '');
+    g.setAttribute('aria-hidden', 'true');
+    if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+    box.appendChild(g);
+    function to(el, instant) {
+      if (!el) { g.classList.remove('md-on'); return; }
+      var b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+      if (instant || REDUCED) g.classList.add('md-jump');
+      g.style.transform = 'translate(' + (r.left - b.left + box.scrollLeft) + 'px,' + (r.top - b.top + box.scrollTop) + 'px)';
+      g.style.width = r.width + 'px'; g.style.height = r.height + 'px';
+      g.classList.add('md-on');
+      if (instant || REDUCED) { void g.offsetWidth; g.classList.remove('md-jump'); }
+    }
+    function home(instant) { to(items.filter(isCurrent)[0] || null, instant); }
+    items.forEach(function (a) {
+      a.addEventListener('pointerenter', function () { to(a); });
+      a.addEventListener('focus', function () { to(a); });
+    });
+    box.addEventListener('pointerleave', function () { home(); });
+    window.addEventListener('resize', function () { home(true); });
+    home(true);
+    return { home: home, to: to };
+  }
+
+  function topNav() {
+    var nav = document.querySelector('.bd-header .navbar-header-items__center .navbar-nav');
+    if (!nav) return;
+    var links = Array.prototype.slice.call(nav.querySelectorAll(':scope > li > a.nav-link'));
+    glider(nav, links, function (a) { return a.parentElement.classList.contains('current') || a.parentElement.classList.contains('active'); }, 'md-glide-top');
+  }
+
+  function sideNav() {
+    var nav = document.querySelector('.md-globalnav .bd-toc-item');
+    if (!nav) return;
+    var links = Array.prototype.slice.call(nav.querySelectorAll('li > a'));
+    var cur = function (a) { return a.classList.contains('current') || (a.parentElement.classList.contains('current') && !a.parentElement.querySelector('li.current')); };
+    glider(nav, links, cur, 'md-glide-side');
+    var c = links.filter(cur)[0];
+    if (c) {
+      c.classList.add('md-here');
+      var sb = document.querySelector('.bd-sidebar-primary .sidebar-primary-items__start') || document.querySelector('.bd-sidebar-primary');
+      if (sb && sb.scrollHeight > sb.clientHeight) {
+        var r = c.getBoundingClientRect(), s = sb.getBoundingClientRect();
+        if (r.bottom > s.bottom - 40 || r.top < s.top) sb.scrollTop += r.top - s.top - sb.clientHeight / 3;
+      }
+    }
+  }
+
+  function pageToc() {
+    var nav = document.querySelector('#pst-page-toc-nav') || document.querySelector('.bd-sidebar-secondary nav.page-toc');
+    if (!nav) return;
+    var ul = nav.querySelector('ul');
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a.nav-link'));
+    if (!ul || links.length < 2) return;
+    nav.classList.add('md-toc');
+    var line = document.createElement('span'); line.className = 'md-toc-line'; line.setAttribute('aria-hidden', 'true');
+    var fill = document.createElement('span'); fill.className = 'md-toc-fill'; line.appendChild(fill);
+    if (getComputedStyle(nav).position === 'static') nav.style.position = 'relative';
+    nav.appendChild(line);
+    var gl = glider(nav, links, function (a) { return a.classList.contains('active'); }, 'md-glide-toc');
+    var mark = document.createElement('span'); mark.className = 'md-toc-mark'; mark.setAttribute('aria-hidden', 'true');
+    nav.appendChild(mark);
+    function place() {
+      var act = links.filter(function (a) { return a.classList.contains('active'); });
+      var a = act[act.length - 1];
+      if (!a) { mark.classList.remove('md-on'); return; }
+      var b = nav.getBoundingClientRect(), r = a.getBoundingClientRect();
+      mark.style.transform = 'translateY(' + (r.top - b.top) + 'px)'; mark.style.height = r.height + 'px';
+      mark.classList.add('md-on');
+    }
+    // the theme marks the section in view with .active: follow it
+    var mo = new MutationObserver(function () { place(); if (gl && !nav.matches(':hover')) gl.home(); });
+    links.forEach(function (a) { mo.observe(a, { attributes: true, attributeFilter: ['class'] }); });
+    var top = links[0].getBoundingClientRect().top - nav.getBoundingClientRect().top;
+    line.style.top = top + 'px';
+    line.style.height = (links[links.length - 1].getBoundingClientRect().bottom - links[0].getBoundingClientRect().top) + 'px';
+    var tick = false;
+    function prog() {
+      tick = false;
+      var d = document.documentElement, max = d.scrollHeight - d.clientHeight;
+      fill.style.transform = 'scaleY(' + (max > 0 ? Math.min(1, d.scrollTop / max) : 0) + ')';
+    }
+    window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(prog); } }, { passive: true });
+    prog(); place();
+  }
+
+  function boot() {
+    [header, topNav, sideNav, pageToc].forEach(function (f) { try { f(); } catch (e) { if (window.console) console.error('[middoe]', e); } });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.addEventListener('load', function () { window.dispatchEvent(new Event('resize')); });   // after the fonts: re-measure
+})();

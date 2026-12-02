@@ -16,6 +16,7 @@
  *   datafile     the layout of data.xlsx, column by column
  *   residuals    how to read weighted residuals and the fit statistic
  *   hero         the front page: a study in four rounds
+ *   study        study builder and advisor: all the dictionaries and run.py, settings recommended from the problem
  *   desopt       settings builder: the des_opt dictionary and the design call, written as you pick
  *   tut          one looping animation per hands-on tutorial (data-kind: fit, recipes, discrim, calib, design)
  */
@@ -2293,7 +2294,472 @@
     paint();
   }
 
-  var REG = { hero: heroWidget, tut: tutWidget, flow: flowWidget, quickstart: quickstartWidget, datafile: datafileWidget, residuals: residualsWidget, loop: loopWidget, sampling: samplingWidget, spectrum: spectrumWidget, discrim: discrimWidget, noise: noiseWidget, designspace: designspaceWidget, desopt: desoptWidget };
+  // ======================================================================= study builder and advisor
+  // Describe the problem once (its experiment, model, parameters, noise, what is known about it); the
+  // builder writes system, models, insilicos, iden_opt, gsa and des_opt and a script that runs, and
+  // recommends every setting from the facts it was given: the size and feasibility of the design
+  // space, the width of the parameter space, the data per parameter, the chance of several minima, the
+  // conditioning, the cost of the model. Each recommendation says why; any value can be overridden.
+  function studyWidget(root) {
+    var S = {
+      sys: { t0: 0, t1: 40, tr: 0.16, td: 0,
+        tvi: [{ name: 'u1', min: 0.05, max: 0.2, cvp: 'CPF', stps: 5, cst: 'rel', offl: 0.01, offt: 0.5 }],
+        tii: [{ name: 'y10', min: 1, max: 5.5 }],
+        tvo: [{ name: 'y1', meas: true, unc: 0.08, init: '0', sp: 10, offt: 0.5, grp: 1, forced: '' }] },
+      mod: [{ name: 'M', src: 'model.py', p: [
+        { n: 'k1', g: 0.3, lo: 0.1, hi: 0.4, t: 0.25, est: true }, { n: 'k2', g: 0.3, lo: 0.1, hi: 0.4, t: 0.25, est: true },
+        { n: 'k3', g: 1.0, lo: 0.4, hi: 1.3, t: 0.88, est: true }, { n: 'k4', g: 0.1, lo: 0.04, hi: 0.14, t: 0.09, est: true }] }],
+      ins: { tr: 'M', nprel: 2, insilico: true },
+      prof: { err: 'abs', mese: 'yes', start: 'good', smooth: 'smooth', cost: 'light', kappa: 'unknown', goal: 'accuracy', cores: 4, gsa: 'yes' },
+      ovr: {}
+    };
+    var TABS = [['prof', '1 · Your problem'], ['sys', '2 · system'], ['mod', '3 · models'], ['ins', '4 · insilicos'], ['set', '5 · settings'], ['run', '6 · run.py']];
+    var tab = 'prof';
+
+    // ------------------------------------------------------------------ small helpers
+    function num(v) { var x = parseFloat(v); return isFinite(x) ? x : 0; }
+    function py(v) {
+      if (v === null || v === undefined) return 'None';
+      if (v === true) return 'True'; if (v === false) return 'False';
+      if (typeof v === 'number') { var s = String(+v.toPrecision(10)); return s; }
+      if (Array.isArray(v)) return '[' + v.map(py).join(', ') + ']';
+      if (typeof v === 'object' && v.__raw) return v.__raw;
+      return "'" + String(v).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+    }
+    function raw(s) { return { __raw: s }; }
+    function lst(s) { return String(s || '').split(/[,\s]+/).filter(Boolean).map(Number).filter(isFinite); }
+    function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function colour(src) {
+      var RX = /(#[^\n]*)|('(?:[^'\\\n]|\\.)*')|\b(True|False|None|for|in|if|import|from|def)\b|\b(\d+(?:\.\d+)?(?:e-?\d+)?)\b|\b(expera|parmest|uncert|save_rounds|sensa|mbdoe_pp|mbdoe_md|estima|range)\b/g;
+      var o = '', last = 0, m;
+      while ((m = RX.exec(src))) {
+        o += esc(src.slice(last, m.index));
+        var c = m[1] ? 'c1' : m[2] ? 's1' : m[3] ? 'kc' : m[4] ? 'mi' : 'nf';
+        o += '<span class="' + c + '">' + esc(m[0]) + '</span>';
+        last = m.index + m[0].length;
+      }
+      return o + esc(src.slice(last));
+    }
+    function dict(name, rows, ind) {   // rows: [key, value, comment]
+      ind = ind || '    ';
+      var w = 0; rows.forEach(function (r) { var s = py(r[0]) + ': ' + py(r[1]) + ','; if (s.length > w) w = s.length; });
+      w = Math.min(w, 46);
+      return (name ? name + ' = ' : '') + '{\n' + rows.map(function (r) {
+        var s = py(r[0]) + ': ' + py(r[1]) + ',';
+        return ind + s + (r[2] ? new Array(Math.max(1, w - s.length + 2)).join(' ') + '# ' + r[2] : '');
+      }).join('\n') + '\n' + ind.slice(4) + '}';
+    }
+    function inline(obj) { return raw('{' + Object.keys(obj).map(function (k) { return py(k) + ': ' + py(obj[k]); }).join(', ') + '}'); }
+
+    // ------------------------------------------------------------------ the facts and the advice
+    function facts() {
+      var s = S.sys, T = num(s.t1) - num(s.t0), Teff = T - 2 * num(s.td), F = { checks: [] };
+      function chk(l, t) { F.checks.push([l, t]); }
+      if (!(T > 0)) chk('err', 'The batch time t_s must end after it starts.');
+      if (num(s.tr) <= 0) chk('err', 't_r must be positive.');
+      F.grid = T / Math.max(num(s.tr), 1e-12);
+      if (F.grid > 20000) chk('warn', 'The time grid has ' + Math.round(F.grid) + ' points (t_s / t_r): every simulation will be slow; a coarser t_r helps.');
+      if (num(s.td) * 2 >= T) chk('err', 'The dead time t_d leaves no time to switch or sample (2·t_d ≥ batch time).');
+      // design space: what the optimiser chooses
+      var nl = 0, ns = 0, nt = s.tii.length, nsm = 0, groups = {};
+      s.tvi.forEach(function (u) {
+        var st = u.cvp === 'no_CVP' ? 1 : Math.max(1, Math.round(num(u.stps)));
+        nl += st; ns += st - 1;
+        if (!(num(u.max) > num(u.min))) chk('err', 'Input ' + u.name + ': max must be larger than min.');
+        if (num(u.max) <= 0) chk('err', 'Input ' + u.name + ': max must be positive (the design works on values divided by max).');
+        if (u.cvp !== 'no_CVP') {
+          if (num(u.offt) < num(s.tr) - 1e-12) chk('warn', 'Input ' + u.name + ': offt is shorter than t_r; it is rounded up to one grid step.');
+          if (st * num(u.offt) > Teff + 1e-9) chk('err', 'Input ' + u.name + ': ' + (st - 1) + ' switches at least ' + u.offt + ' apart (and from both ends) do not fit in the batch: lower stps or offt.');
+          if (u.cst !== 'rel' && (st - 1) * num(u.offl) > num(u.max) - num(u.min) + 1e-12) chk('err', 'Input ' + u.name + ': ' + st + ' ' + (u.cst === 'inc' ? 'rising' : 'falling') + ' levels at least offl = ' + u.offl + ' apart do not fit between min and max.');
+        }
+      });
+      s.tii.forEach(function (w) { if (!(num(w.max) > num(w.min))) chk('err', 'Input ' + w.name + ': max must be larger than min.'); });
+      var meas = s.tvo.filter(function (y) { return y.meas; });
+      if (!meas.length) chk('err', 'No measured output: nothing to fit.');
+      meas.forEach(function (y) {
+        var forced = lst(y.forced), free = Math.max(0, Math.round(num(y.sp)) - forced.length), g = y.grp;
+        if (!(num(y.unc) > 0)) chk('warn', 'Output ' + y.name + ': give a positive unc (σ); a design without it assumes σ = 1.');
+        if (groups[g] === undefined) { groups[g] = 1; nsm += free; }
+        if (free > 1 && (free - 1) * num(y.offt) > Teff - forced.length * num(y.offt) + 1e-9)
+          chk('err', 'Output ' + y.name + ': ' + free + ' free samples at least ' + y.offt + ' apart (and from forced samples) do not fit in the batch: lower sp or offt.');
+        forced.forEach(function (f) { if (f < num(s.t0) || f > num(s.t1)) chk('err', 'Output ' + y.name + ': forced sample ' + f + ' lies outside t_s.'); });
+      });
+      F.dims = nt + nl + ns + nsm; F.nl = nl; F.ns = ns; F.nt = nt; F.nsm = nsm;
+      // parameters
+      var m0 = S.mod[0] || { p: [] };
+      F.p = m0.p.length; F.pest = m0.p.filter(function (q) { return q.est; }).length;
+      F.maxdec = 0; F.zero = [];
+      S.mod.forEach(function (m) {
+        m.p.forEach(function (q) {
+          var lo = num(q.lo), hi = num(q.hi), g = num(q.g);
+          if (!(hi > lo)) chk('err', m.name + ', ' + q.n + ': the upper bound must be above the lower one.');
+          else if (g < lo || g > hi) chk('err', m.name + ', ' + q.n + ': the starting guess lies outside its bounds.');
+          if (S.ins.insilico && m.name === S.ins.tr && (num(q.t) < lo || num(q.t) > hi)) chk('warn', m.name + ', ' + q.n + ': the true value lies outside the bounds: the fit can never reach it.');
+          if (lo > 0 && hi > 0) F.maxdec = Math.max(F.maxdec, Math.log10(hi / lo));
+          else if (F.zero.indexOf(q.n) < 0) F.zero.push(q.n);
+        });
+      });
+      F.nmod = S.mod.length;
+      F.nobs = (S.ins.insilico ? num(S.ins.nprel) : 1) * meas.reduce(function (a, y) { return a + Math.round(num(y.sp)); }, 0);
+      F.ratio = F.pest ? F.nobs / F.pest : Infinity;
+      if (F.pest && F.nobs <= F.pest) chk('err', F.nobs + ' measurements for ' + F.pest + ' free parameters: the fit is not determined. Add preliminary experiments, outputs or samples.');
+      else if (F.ratio < 5) chk('warn', 'Only ' + F.ratio.toFixed(1) + ' measurements per free parameter in the first round: expect wide intervals; estima will tell which parameters the data support.');
+      // several minima?
+      var risk = 0, why = [];
+      if (P().start === 'rough') { risk += 1; why.push('a rough starting guess'); }
+      if (P().start === 'none') { risk += 2; why.push('no starting guess'); }
+      if (F.maxdec >= 2) { risk += 1; why.push('bounds over ' + F.maxdec.toFixed(1) + ' decades'); }
+      if (F.pest >= 6) { risk += 1; why.push(F.pest + ' free parameters'); }
+      if (P().kappa === 'ill') { risk += 1; why.push('an ill-conditioned problem'); }
+      F.risk = risk; F.riskWhy = why;
+      if (!F.checks.some(function (c) { return c[0] === 'err'; })) chk('ok', 'The design space is feasible: ' + F.dims + ' decision variables (' + nt + ' tii, ' + nl + ' levels, ' + ns + ' switching times, ' + nsm + ' sampling times).');
+      return F;
+    }
+    function P() { return S.prof; }
+
+    function advise(F) {
+      var p = P(), A = {}, W = {};
+      function set(k, v, why) { A[k] = v; W[k] = why; }
+      // objective and uncertainty from the measurement error
+      if (p.err === 'unknown') {
+        set('i.ob', 'LS', 'σ unknown: plain least squares; σ is not needed to find the minimum.');
+        set('i.var-cov', 'H', 'with LS the Hessian of the objective gives the covariance (Fisher needs σ).');
+      } else if (p.err === 'rel' && p.mese === 'no') {
+        set('i.ob', 'Chi', 'relative error without a per-point σ: Chi weights each point by its own size.');
+        set('i.var-cov', 'H', 'Chi is not a likelihood with known σ: use the Hessian.');
+      } else {
+        set('i.ob', 'WLS', (p.err === 'rel' ? 'relative error with a per-point σ (MES_E)' : 'the same σ for every point') + ': weighted least squares (MLE gives the same estimates).');
+        if (F.ratio < 5 && p.cost === 'light') set('i.var-cov', 'B', 'few data per parameter (' + F.ratio.toFixed(1) + ') and a light model: the bootstrap shows the non-linear uncertainty the Fisher matrix would miss.');
+        else set('i.var-cov', 'M', 'σ is known: the Fisher information is fast and the usual choice' + (F.ratio < 5 ? ' (a bootstrap would be better with so few data, but the model is heavy)' : '') + '.');
+      }
+      set('i.nboot', A['i.var-cov'] === 'B' ? 50 : 50, A['i.var-cov'] === 'B' ? '20–50 to check, 100–500 to report.' : 'used only with var-cov = B.');
+      // optimiser from smoothness, start and the chance of several minima
+      if (p.smooth === 'rough') { set('i.meth', 'NMS', 'a noisy or non-smooth model: Nelder–Mead needs no gradient.'); set('i.ms', F.risk >= 2, F.risk >= 2 ? 'several minima are likely (' + F.riskWhy.join(', ') + '): random starts.' : 'one start is enough.'); }
+      else if (p.start === 'none' && p.cost === 'light') { set('i.meth', 'DE', 'no idea of the values and a light model: a global search over the bounds.'); set('i.ms', false, 'DE is global already.'); }
+      else if (F.risk >= 2) { set('i.meth', 'LMBFGS', 'several minima are possible (' + F.riskWhy.join(', ') + '): L-BFGS-B from random starts inside the bounds.'); set('i.ms', true, 'random starts inside the bounds, the best is kept.'); }
+      else { set('i.meth', 'SLSQP', 'a smooth model and a reasonable start: fast and accurate.'); set('i.ms', F.risk >= 1, F.risk >= 1 ? 'one reason for caution (' + F.riskWhy.join(', ') + '): a few random starts cost little.' : 'one start is enough.'); }
+      set('i.tol', 1e-8, 'keep it tight (1e-6 to 1e-9): a loose tolerance stops early and still reports success.');
+      set('i.maxit', p.cost === 'heavy' ? 300 : 1000, p.cost === 'heavy' ? 'a heavy model: cap the iterations.' : 'the default; rarely reached.');
+      set('i.eps', p.cost === 'heavy' ? 1e-5 : null, p.cost === 'heavy' ? 'a fixed step: the automatic test costs 50 extra evaluations of the sensitivities.' : 'None: the first uncert call tests 50 steps and keeps the best one (figure in meshindep_plots).');
+      set('i.sens_m', 'central', 'central differences: second-order accurate.');
+      // sensitivity
+      var nvar = F.pest, base = p.cost === 'heavy' ? 8 : (nvar > 10 ? 11 : 12), evals = (2 * nvar + 2) * Math.pow(2, base);
+      set('g.samp', base, '(2·' + nvar + ' + 2) × 2^' + base + ' = ' + evals.toLocaleString('en') + ' model runs' + (p.cost === 'heavy' ? ', kept small for a heavy model.' : '.'));
+      set('g.par_d', F.maxdec >= 3 ? 10 : false, F.maxdec >= 3 ? 'the bounds span ' + F.maxdec.toFixed(1) + ' decades: sample [θ/10, θ·10] around the guess instead of the whole box.' : 'sample inside the bounds t_l, t_u.');
+      set('g.multi', p.cores > 1 ? 0.7 : false, p.cores > 1 ? '70 % of the cores.' : 'one core.');
+      // design
+      if (F.nmod >= 2) set('d.mode', 'md', F.nmod + ' rival models: design to tell them apart first (mbdoe_md), then for precision.');
+      else set('d.mode', 'pp', 'one model: design for parameter precision (mbdoe_pp).');
+      set('d.md_ob', 'BFF', 'weighted by the uncertainty of each prediction (recommended).');
+      if (p.kappa === 'ill' || F.pest >= 8) {
+        if (p.goal === 'many') set('d.pp_ob', 'SEM', (p.kappa === 'ill' ? 'κ ≥ 10³ or a singular Fisher matrix' : F.pest + ' parameters') + ', and the goal is as many significant parameters as possible: SEM spreads the information and never inverts the Fisher matrix.');
+        else set('d.pp_ob', 'ORB', (p.kappa === 'ill' ? 'κ ≥ 10³ or a singular Fisher matrix' : F.pest + ' parameters') + ', goal accuracy: ORB lifts the weakest independent direction and never inverts the Fisher matrix.');
+      } else if (p.kappa === 'well') set('d.pp_ob', 'D', 'κ < 10³: D-optimality, the first choice (E or ME to even out the precision).');
+      else set('d.pp_ob', 'D', 'conditioning not known yet: D for the first design; uncert prints cond(M) after the first fit, then revisit.');
+      var dims = F.dims;
+      if (dims > 15 || F.risk >= 2) set('d.meth', 'DEPS', dims + ' decision variables' + (F.risk >= 2 ? ' and a non-convex problem' : '') + ': a global search (DE) refined by pattern search.');
+      else set('d.meth', 'PS', dims + ' decision variables: pattern search is fast and enough.');
+      set('d.pps', Math.min(200, Math.max(20, 5 * dims)), 'about 5 × the ' + dims + ' decision variables (read by DE only).');
+      set('d.maxpp', p.cost === 'heavy' ? 40 : 100, p.cost === 'heavy' ? 'a heavy model: fewer iterations.' : 'the default.');
+      set('d.maxmd', p.cost === 'heavy' ? 20 : 40, 'iterations of the discrimination search.');
+      set('d.par', Math.max(1, Math.min(p.cores, F.risk >= 1 || dims > 10 ? 8 : 4)), 'independent searches on ' + p.cores + ' cores; the best design is kept' + (F.risk >= 1 ? ' (more starts for a non-convex problem).' : '.'));
+      set('d.conv_rep', p.kappa === 'ill', p.kappa === 'ill' ? 'log κ, eigenvalues and ψ at every iteration: worth it on an ill-conditioned problem.' : 'off: it about doubles the design time.');
+      set('d.eps', 1e-5, 'finite-difference step of the design sensitivities (normalised).');
+      return { v: A, why: W };
+    }
+    function val(k, adv) { return Object.prototype.hasOwnProperty.call(S.ovr, k) ? S.ovr[k] : adv.v[k]; }
+
+    // ------------------------------------------------------------------ the dictionaries
+    function code(which, F, adv) {
+      var s = S.sys, out = [];
+      function sys() {
+        var tvi = {}, tii = {}, tvo = {};
+        s.tvi.forEach(function (u) { tvi[u.name] = inline({ min: num(u.min), max: num(u.max), stps: Math.round(num(u.stps)), cvp: u.cvp, const: u.cst, offl: num(u.offl), offt: num(u.offt) }); });
+        s.tii.forEach(function (w) { tii[w.name] = inline({ min: num(w.min), max: num(w.max) }); });
+        s.tvo.forEach(function (y) { tvo[y.name] = inline({ init: y.init === 'variable' ? 'variable' : num(y.init), meas: y.meas, sp: Math.round(num(y.sp)), unc: num(y.unc), offt: num(y.offt), samp_s: Math.round(num(y.grp)), samp_f: lst(y.forced) }); });
+        function block(o) { var k = Object.keys(o); return raw(k.length ? '{\n' + k.map(function (n) { return '        ' + py(n) + ': ' + o[n].__raw + ','; }).join('\n') + '\n    }' : '{}'); }
+        return dict('system', [
+          ['t_s', [num(s.t0), num(s.t1)], 'batch time: start, end'],
+          ['t_r', num(s.tr), 'time grid (' + Math.round(F.grid) + ' points)'],
+          ['t_d', num(s.td), 'dead time at both ends'],
+          ['errt', P().err === 'rel' ? 'rel' : 'abs', P().err === 'rel' ? 'unc is relative' : 'unc is an absolute σ'],
+          ['tvi', block(tvi), 'inputs u(t)'], ['tii', block(tii), 'inputs fixed per run'],
+          ['tvo', block(tvo), 'outputs y(t)'], ['tio', raw('{}'), '']]);
+      }
+      function mods() {
+        function per(f) { var o = {}; S.mod.forEach(function (m) { o[m.name] = f(m); }); return inline(o); }
+        return dict('models', [
+          ['can_m', S.mod.map(function (m) { return m.name; }), 'candidate models'],
+          ['krt', per(function () { return 'pys'; }), 'a Python file each'],
+          ['src', per(function (m) { return m.src; }), 'its path'],
+          ['theta', per(function (m) { return m.p.map(function (q) { return num(q.g); }); }), 'starting guess'],
+          ['t_l', per(function (m) { return m.p.map(function (q) { return num(q.lo); }); }), 'lower bounds'],
+          ['t_u', per(function (m) { return m.p.map(function (q) { return num(q.hi); }); }), 'upper bounds'],
+          ['mutation', per(function (m) { return m.p.map(function (q) { return !!q.est; }); }), 'True = estimate'],
+          ['theta_names', per(function (m) { return m.p.map(function (q) { return q.n; }); }), 'labels in the plots']]);
+      }
+      function ins() {
+        var tm = S.mod.filter(function (m) { return m.name === S.ins.tr; })[0] || S.mod[0], pre = {};
+        var inputs = s.tvi.concat(s.tii), n = Math.max(1, Math.round(num(S.ins.nprel)));
+        for (var e = 1; e <= n; e++) {
+          var o = {}; inputs.forEach(function (u, j) {
+            var f = n === 1 ? 0.5 : ((e - 1 + j) % n) / (n - 1);                 // spread the runs over the ranges
+            o[u.name] = +(num(u.min) + f * (num(u.max) - num(u.min))).toPrecision(4);
+          });
+          pre[String(e)] = inline(o);
+        }
+        return dict('insilicos', [
+          ['tr_m', tm.name, 'the "true" model'],
+          ['theta', tm.p.map(function (q) { return num(q.t); }), 'its "true" parameters'],
+          ['errt', P().err === 'rel' ? 'rel' : 'abs', 'noise added to the data'],
+          ['sigma_floor', 1e-6, ''],
+          ['plt', true, 'preview of each data set'],
+          ['prels', raw('{\n' + Object.keys(pre).map(function (k) { return '        ' + py(k) + ': ' + pre[k].__raw + ','; }).join('\n') + '\n    }'), 'preliminary runs, spread over the ranges']]);
+      }
+      function iden() {
+        var vc = val('i.var-cov', adv);
+        var r = [['meth', val('i.meth', adv), 'optimiser'], ['ms', val('i.ms', adv), 'random starts'],
+          ['maxit', val('i.maxit', adv), ''], ['tol', val('i.tol', adv), 'keep tight'],
+          ['sens_m', val('i.sens_m', adv), ''], ['eps', val('i.eps', adv), val('i.eps', adv) === null ? 'automatic step test' : 'fixed step'],
+          ['ob', val('i.ob', adv), 'objective'], ['var-cov', vc, vc === 'M' ? 'Fisher' : vc === 'H' ? 'Hessian' : 'bootstrap']];
+        if (vc === 'B') r.push(['nboot', val('i.nboot', adv), 'bootstrap refits']);
+        r.push(['c_plt', true, 'confidence plots'], ['f_plt', true, 'fit plots'], ['plt_s', true, 'also show them']);
+        return dict('iden_opt', r);
+      }
+      function gsa() {
+        var tvn = s.tvi.map(function (u) { return +((num(u.min) + num(u.max)) / 2).toPrecision(4); });
+        var tin = s.tii.map(function (w) { return +((num(w.min) + num(w.max)) / 2).toPrecision(4); });
+        return dict('gsa', [['par_s', true, 'w.r.t. the parameters'], ['var_s', false, 'w.r.t. the inputs'],
+          ['par_d', val('g.par_d', adv), val('g.par_d', adv) === false ? 'inside t_l, t_u' : '[θ/par_d, θ·par_d]'], ['var_d', false, 'inputs inside min, max'],
+          ['samp', raw('2**' + val('g.samp', adv)), 'base samples'], ['multi', val('g.multi', adv), 'share of the cores'],
+          ['tii_n', tin, 'nominal tii (mid-range)'], ['tvi_n', tvn, 'nominal tvi (mid-range)'], ['plt', true, '']]);
+      }
+      function des() {
+        return dict('des_opt', [['eps', val('d.eps', adv), ''], ['md_ob', val('d.md_ob', adv), 'discrimination'],
+          ['pp_ob', val('d.pp_ob', adv), 'precision'], ['priors', false, ''], ['conv_rep', val('d.conv_rep', adv), 'run-time log'],
+          ['meth', val('d.meth', adv), ''],
+          ['itr', inline({ pps: val('d.pps', adv), maxpp: val('d.maxpp', adv), tolpp: 1, maxmd: val('d.maxmd', adv), tolmd: 1 }), ''],
+          ['plt', true, '']]);
+      }
+      if (which === 'sys') return sys();
+      if (which === 'mod') return mods();
+      if (which === 'ins') return ins();
+      if (which === 'set' || which === 'prof') return [iden(), gsa(), des()].join('\n\n');
+      // the whole script
+      var md = val('d.mode', adv) === 'md', n = Math.max(1, Math.round(num(S.ins.nprel))), useg = P().gsa === 'yes';
+      out.push('"""A MIDDoE study, written by the study builder of the documentation."""');
+      out.push('from middoe.krnl_expera import expera');
+      out.push('from middoe.iden_parmest import parmest');
+      out.push('from middoe.iden_uncert import uncert');
+      out.push('from middoe.log_utils import save_rounds');
+      if (useg) out.push('from middoe.sc_sensa import sensa');
+      out.push(md ? 'from middoe.des_md import mbdoe_md' : 'from middoe.des_pp import mbdoe_pp');
+      out.push('', sys(), '', mods(), '');
+      if (S.ins.insilico) out.push(ins(), '');
+      out.push(iden(), '');
+      if (useg) out.push(gsa(), '');
+      out.push(des(), '');
+      out.push('', "if __name__ == '__main__':");
+      if (useg) out.push('    sobol = sensa(gsa, models, system)               # which parameters matter, before any experiment');
+      if (S.ins.insilico) out.push('    for expr in range(1, ' + (n + 1) + '):                        # preliminary runs (in silico)', '        expera(system, models, insilicos, {}, expr=expr)');
+      else out.push('    # your measurements are in data.xlsx, one sheet per experiment');
+      out.push('    round_data = {}',
+        '    result = parmest(system, models, iden_opt)        # round 1: fit',
+        '    unc = uncert(result, system, models, iden_opt)    # how sure, cond(M)',
+        "    save_rounds(1, unc['results'], 'preliminary', round_data, models, iden_opt, unc['obs'], system)",
+        '    # round 2: design the next experiment');
+      out.push(md ? '    design = mbdoe_md(des_opt, system, models, round=2, num_parallel_runs=' + val('d.par', adv) + ')'
+                  : '    design = mbdoe_pp(des_opt, system, models, round=2, num_parallel_runs=' + val('d.par', adv) + ')');
+      if (S.ins.insilico) out.push("    expera(system, models, insilicos, design, expr=" + (n + 1) + ", swps=design['swps'])");
+      return out.join('\n');
+    }
+
+    // ------------------------------------------------------------------ the page
+    h('p', { 'class': 'mdw-lead' }, root, 'Tell the builder about your problem; it writes all the dictionaries and a script that runs, and recommends every setting from what you told it: the design space, the parameter space, the data per parameter, the chance of several minima, the conditioning, the cost of the model. Each advice says why; change any value to override it.');
+    var nav = h('div', { 'class': 'msb-tabs', role: 'tablist' }, root);
+    var btns = TABS.map(function (t) {
+      var b = h('button', { type: 'button', role: 'tab', 'class': 'msb-tab' }, nav, t[1]);
+      b.addEventListener('click', function () { tab = t[0]; paint(true); });
+      return b;
+    });
+    var grid = h('div', { 'class': 'msb-grid' }, root);
+    var form = h('div', { 'class': 'msb-form' }, grid);
+    var side = h('div', { 'class': 'msb-side' }, grid);
+    var checksBox = h('div', { 'class': 'msb-checks' }, side);
+    var outBox = h('div', { 'class': 'highlight-python notranslate mdw-code msb-code' }, side);
+    var hl = h('div', { 'class': 'highlight' }, outBox), pre = h('pre', null, hl);
+    var cp = h('button', { type: 'button', 'class': 'md-codecopy' }, hl, 'Copy'), current = '';
+    cp.addEventListener('click', function () {
+      if (navigator.clipboard) navigator.clipboard.writeText(current).then(function () { cp.textContent = 'Copied'; setTimeout(function () { cp.textContent = 'Copy'; }, 1400); });
+    });
+
+    // form controls bound to a getter/setter; every change repaints the output (the form only on structure changes)
+    function field(parent, label, get, setv, opt) {
+      opt = opt || {};
+      var w = h('label', { 'class': 'msb-f' + (opt.wide ? ' msb-wide' : '') }, parent);
+      h('span', { 'class': 'msb-l' }, w, label);
+      var c;
+      if (opt.choices) {
+        c = h('select', null, w);
+        opt.choices.forEach(function (o) { var e = h('option', { value: o[0] }, c, o[1]); if (String(get()) === String(o[0])) e.selected = true; });
+        c.addEventListener('change', function () { setv(c.value); refresh(opt.rebuild); });
+      } else if (opt.bool) {
+        c = h('input', { type: 'checkbox' }, w); c.checked = !!get();
+        c.addEventListener('change', function () { setv(c.checked); refresh(opt.rebuild); });
+      } else {
+        c = h('input', { type: opt.text ? 'text' : 'number', step: 'any', value: get() }, w);
+        c.addEventListener('input', function () { setv(opt.text ? c.value : c.value); refresh(opt.rebuild); });
+      }
+      if (opt.hint) h('span', { 'class': 'msb-h' }, w, opt.hint);
+      return c;
+    }
+    function seg2(parent, label, key, options, hint) {
+      var w = h('div', { 'class': 'msb-q' }, parent);
+      h('div', { 'class': 'msb-ql' }, w, label);
+      var s = seg(w, options, S.prof[key], function (v) { S.prof[key] = v; S.ovr = {}; refresh(true); });
+      if (hint) h('div', { 'class': 'msb-h' }, w, hint);
+      return s;
+    }
+    function table(parent, title, rows, cols, make, minRows) {
+      var box = h('div', { 'class': 'msb-tbl' }, parent);
+      h('div', { 'class': 'msb-tt' }, box, title);
+      var t = h('table', null, box), hd = h('tr', null, h('thead', null, t));
+      cols.forEach(function (c) { h('th', { title: c[2] || '' }, hd, c[1]); }); h('th', null, hd, '');
+      var tb = h('tbody', null, t);
+      rows.forEach(function (r, i) {
+        var tr = h('tr', null, tb);
+        cols.forEach(function (c) {
+          var td = h('td', null, tr), v = r[c[0]];
+          if (c[3] === 'bool') { var b = h('input', { type: 'checkbox' }, td); b.checked = !!v; b.addEventListener('change', function () { r[c[0]] = b.checked; refresh(false); }); }
+          else if (Array.isArray(c[3])) { var s = h('select', null, td); c[3].forEach(function (o) { var e = h('option', { value: o }, s, o); if (o === v) e.selected = true; }); s.addEventListener('change', function () { r[c[0]] = s.value; refresh(false); }); }
+          else { var inp = h('input', { type: c[3] === 'text' ? 'text' : 'number', step: 'any', value: v }, td); inp.addEventListener('input', function () { r[c[0]] = inp.value; refresh(false); }); }
+        });
+        var del = h('button', { type: 'button', 'class': 'msb-x', title: 'remove' }, h('td', null, tr), '×');
+        del.disabled = rows.length <= (minRows || 0);
+        del.addEventListener('click', function () { rows.splice(i, 1); refresh(true); });
+      });
+      var add = h('button', { type: 'button', 'class': 'msb-add' }, box, '+ add');
+      add.addEventListener('click', function () { rows.push(make(rows.length)); refresh(true); });
+    }
+
+    function buildForm() {
+      clear(form);
+      var s = S.sys, adv = advise(facts());
+      if (tab === 'prof') {
+        seg2(form, 'Measurement error', 'err', [['abs', 'absolute (same σ)'], ['rel', 'relative (% of value)'], ['unknown', 'unknown']]);
+        if (S.prof.err === 'rel') seg2(form, 'A σ for every point (MES_E)?', 'mese', [['yes', 'yes'], ['no', 'no']]);
+        seg2(form, 'Starting guess of the parameters', 'start', [['good', 'good (within ~2×)'], ['rough', 'order of magnitude'], ['none', 'none']]);
+        seg2(form, 'The model output is', 'smooth', [['smooth', 'smooth (ODEs)'], ['rough', 'noisy or non-smooth']], 'events, switches, interpolated data or a stochastic model make it non-smooth');
+        seg2(form, 'One simulation takes', 'cost', [['light', 'under a second'], ['heavy', 'seconds or more']]);
+        seg2(form, 'Conditioning (cond(M) from uncert)', 'kappa', [['unknown', 'not known yet'], ['well', 'κ < 10³'], ['ill', 'κ ≥ 10³ or singular']], 'signs of ill-conditioning: correlations near ±1, huge intervals, a small subset from estima');
+        if (S.prof.kappa === 'ill' || facts().pest >= 8) seg2(form, 'Design goal', 'goal', [['accuracy', 'accurate estimates'], ['many', 'as many significant parameters as possible']]);
+        seg2(form, 'Sensitivity analysis first (sensa)?', 'gsa', [['yes', 'yes'], ['no', 'no']]);
+        var c = h('div', { 'class': 'msb-q' }, form); h('div', { 'class': 'msb-ql' }, c, 'CPU cores');
+        slider(c, 'cores', 1, 32, 1, S.prof.cores, function (v) { S.prof.cores = v; refresh(false); });
+        return;
+      }
+      if (tab === 'sys') {
+        var g = h('div', { 'class': 'msb-row' }, form);
+        field(g, 't_s start', function () { return s.t0; }, function (v) { s.t0 = v; });
+        field(g, 't_s end', function () { return s.t1; }, function (v) { s.t1 = v; });
+        field(g, 't_r grid', function () { return s.tr; }, function (v) { s.tr = v; });
+        field(g, 't_d dead time', function () { return s.td; }, function (v) { s.td = v; });
+        table(form, 'Inputs that vary in time (tvi)', s.tvi, [['name', 'name', '', 'text'], ['min', 'min'], ['max', 'max'], ['cvp', 'profile', 'CPF steps, LPF ramps, no_CVP constant', ['CPF', 'LPF', 'no_CVP']], ['stps', 'stps', 'number of levels'], ['cst', 'const', '', ['rel', 'inc', 'dec']], ['offl', 'offl', 'min level change'], ['offt', 'offt', 'min time between switches']],
+          function (i) { return { name: 'u' + (i + 1), min: 0, max: 1, cvp: 'CPF', stps: 3, cst: 'rel', offl: 0.01, offt: 1 }; }, 0);
+        table(form, 'Inputs fixed per run (tii)', s.tii, [['name', 'name', '', 'text'], ['min', 'min'], ['max', 'max']],
+          function (i) { return { name: 'w' + (i + 1), min: 0, max: 1 }; }, 0);
+        table(form, 'Outputs (tvo)', s.tvo, [['name', 'name', '', 'text'], ['meas', 'measured', '', 'bool'], ['unc', 'unc (σ)'], ['init', 'init', 'a number or variable', 'text'], ['sp', 'samples'], ['offt', 'offt', 'min time between samples'], ['grp', 'group', 'outputs in one group share sampling times'], ['forced', 'forced times', 'e.g. 0, 40', 'text']],
+          function (i) { return { name: 'y' + (i + 1), meas: true, unc: 0.05, init: '0', sp: 8, offt: 1, grp: 1, forced: '' }; }, 1);
+        return;
+      }
+      if (tab === 'mod') {
+        S.mod.forEach(function (m, k) {
+          var g = h('div', { 'class': 'msb-row' }, form);
+          field(g, 'model name', function () { return m.name; }, function (v) { if (S.ins.tr === m.name) S.ins.tr = v; m.name = v; }, { text: true });
+          field(g, 'file', function () { return m.src; }, function (v) { m.src = v; }, { text: true });
+          if (S.mod.length > 1) { var rm = h('button', { type: 'button', 'class': 'msb-x msb-xm' }, g, 'remove model'); rm.addEventListener('click', function () { S.mod.splice(k, 1); if (!S.mod.some(function (q) { return q.name === S.ins.tr; })) S.ins.tr = S.mod[0].name; refresh(true); }); }
+          table(form, 'Parameters of ' + m.name, m.p, [['n', 'name', '', 'text'], ['g', 'guess'], ['lo', 'lower'], ['hi', 'upper'], ['t', 'true (in silico)'], ['est', 'estimate', '', 'bool']],
+            function (i) { return { n: 'k' + (i + 1), g: 1, lo: 0.1, hi: 10, t: 1, est: true }; }, 1);
+        });
+        var add = h('button', { type: 'button', 'class': 'msb-add' }, form, '+ add a rival model');
+        add.addEventListener('click', function () {
+          var b = S.mod[0];
+          S.mod.push({ name: 'M' + (S.mod.length + 1), src: 'model_' + (S.mod.length + 1) + '.py', p: b.p.map(function (q) { return Object.assign({}, q); }) });
+          refresh(true);
+        });
+        return;
+      }
+      if (tab === 'ins') {
+        var gi = h('div', { 'class': 'msb-row' }, form);
+        field(gi, 'in-silico study', function () { return S.ins.insilico; }, function (v) { S.ins.insilico = v; }, { bool: true, rebuild: true });
+        if (S.ins.insilico) {
+          field(gi, 'true model', function () { return S.ins.tr; }, function (v) { S.ins.tr = v; }, { choices: S.mod.map(function (m) { return [m.name, m.name]; }) });
+          field(gi, 'preliminary runs', function () { return S.ins.nprel; }, function (v) { S.ins.nprel = Math.max(1, Math.round(num(v))) || 1; });
+          h('p', { 'class': 'msb-h' }, form, 'The preliminary runs are spread over the input ranges (edit them in the code). The true parameters are the "true" column of the model tab; the noise type follows the measurement error of tab 1.');
+        } else h('p', { 'class': 'msb-h' }, form, 'Real data: put your measurements in data.xlsx, one sheet per experiment (see "Get the data"); insilicos is then not needed.');
+        return;
+      }
+      if (tab === 'set') {
+        var F = facts();
+        var rows = [
+          ['iden_opt', 'i.meth', 'meth', { choices: ['SLSQP', 'LMBFGS', 'DE', 'NMS', 'BFGS', 'TC'] }],
+          ['iden_opt', 'i.ms', 'ms', { bool: true }], ['iden_opt', 'i.ob', 'ob', { choices: ['WLS', 'MLE', 'LS', 'Chi'] }],
+          ['iden_opt', 'i.var-cov', 'var-cov', { choices: ['M', 'H', 'B'] }], ['iden_opt', 'i.nboot', 'nboot', {}],
+          ['iden_opt', 'i.tol', 'tol', {}], ['iden_opt', 'i.maxit', 'maxit', {}], ['iden_opt', 'i.eps', 'eps', { nullable: true }],
+          ['gsa', 'g.samp', 'samp = 2^', {}], ['gsa', 'g.par_d', 'par_d', { falsy: true }], ['gsa', 'g.multi', 'multi', { falsy: true }],
+          ['des_opt', 'd.mode', 'design for', { choices: ['pp', 'md'] }], ['des_opt', 'd.pp_ob', 'pp_ob', { choices: ['D', 'A', 'E', 'ME', 'ORB', 'SEM'] }],
+          ['des_opt', 'd.md_ob', 'md_ob', { choices: ['BFF', 'HR'] }], ['des_opt', 'd.meth', 'meth', { choices: ['PS', 'DE', 'DEPS'] }],
+          ['des_opt', 'd.pps', 'pps', {}], ['des_opt', 'd.maxpp', 'maxpp', {}], ['des_opt', 'd.maxmd', 'maxmd', {}],
+          ['des_opt', 'd.par', 'num_parallel_runs', {}], ['des_opt', 'd.conv_rep', 'conv_rep', { bool: true }]];
+        var t = h('table', { 'class': 'msb-adv' }, form), last = '';
+        rows.forEach(function (r) {
+          if (r[0] !== last) { h('th', { colspan: 3 }, h('tr', null, t), r[0]); last = r[0]; }
+          var k = r[1], o = r[3], tr = h('tr', { 'class': Object.prototype.hasOwnProperty.call(S.ovr, k) ? 'msb-ovr' : '' }, t);
+          h('td', { 'class': 'msb-k' }, tr, r[2]);
+          var td = h('td', null, tr), cur = val(k, adv), c;
+          if (o.choices) { c = h('select', null, td); o.choices.forEach(function (x) { var e = h('option', { value: x }, c, x); if (x === cur) e.selected = true; }); c.addEventListener('change', function () { S.ovr[k] = c.value; refresh(true); }); }
+          else if (o.bool) { c = h('input', { type: 'checkbox' }, td); c.checked = !!cur; c.addEventListener('change', function () { S.ovr[k] = c.checked; refresh(true); }); }
+          else {
+            c = h('input', { type: 'text', value: cur === null ? 'None' : cur === false ? 'False' : String(cur) }, td);
+            c.addEventListener('change', function () {
+              var x = c.value.trim();
+              S.ovr[k] = (o.nullable && /^none$/i.test(x)) ? null : (o.falsy && /^false$/i.test(x)) ? false : num(x);
+              refresh(true);
+            });
+          }
+          var w = h('td', { 'class': 'msb-why' }, tr);
+          if (Object.prototype.hasOwnProperty.call(S.ovr, k)) {
+            h('span', null, w, 'your choice · advice: ' + py(adv.v[k]) + ' ');
+            var re = h('button', { type: 'button', 'class': 'msb-reset' }, w, '↺ use advice');
+            re.addEventListener('click', function () { delete S.ovr[k]; refresh(true); });
+          } else w.textContent = adv.why[k] || '';
+        });
+        void F;
+      }
+      if (tab === 'run') h('p', { 'class': 'msb-h' }, form, 'The whole study: the dictionaries of tabs 2 to 5 and the calls of the first two rounds, under if __name__ == \'__main__\' (needed for the parallel runs). Save it as run.py next to your model file and run it. Next rounds: see "Run the rounds" and the reference.');
+    }
+
+    function paint(rebuildForm) {
+      btns.forEach(function (b, i) { var on = TABS[i][0] === tab; b.classList.toggle('md-on', on); b.setAttribute('aria-selected', on); });
+      grid.classList.toggle('msb-stack', tab === 'set' || tab === 'run');
+      if (rebuildForm) buildForm();
+      var F = facts(), adv = advise(F);
+      current = code(tab, F, adv);
+      pre.innerHTML = colour(current);
+      clear(checksBox);
+      var head = h('div', { 'class': 'msb-ch' }, checksBox);
+      h('span', null, head, 'What the builder sees');
+      var facts1 = [F.dims + ' design variables', F.pest + ' of ' + F.p + ' parameters free', F.nobs + ' measurements in round 1',
+        F.maxdec ? 'bounds up to ' + F.maxdec.toFixed(1) + ' decades' : 'narrow bounds', F.risk >= 2 ? 'several minima likely' : F.risk === 1 ? 'some risk of several minima' : 'one minimum expected'];
+      var fl = h('div', { 'class': 'msb-facts' }, checksBox);
+      facts1.forEach(function (f) { h('span', null, fl, f); });
+      F.checks.forEach(function (c) { h('div', { 'class': 'msb-c msb-' + c[0] }, checksBox, esc(c[1])); });
+    }
+    function refresh(rebuild) { paint(!!rebuild); }
+    paint(true);
+  }
+
+  var REG = { hero: heroWidget, tut: tutWidget, flow: flowWidget, quickstart: quickstartWidget, datafile: datafileWidget, residuals: residualsWidget, loop: loopWidget, sampling: samplingWidget, spectrum: spectrumWidget, discrim: discrimWidget, noise: noiseWidget, designspace: designspaceWidget, desopt: desoptWidget, study: studyWidget };
   function boot() {
     document.querySelectorAll('.mdw[data-widget]').forEach(function (n) {
       if (n.dataset.ready) return;
