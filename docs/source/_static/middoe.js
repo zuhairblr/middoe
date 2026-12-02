@@ -460,6 +460,7 @@ document.addEventListener('click', function (e) {
       if (v) { ver.textContent = v; ver.classList.remove('md-ver-100', 'md-ver-110'); ver.classList.add(line(v)); }
     }
     var art = root.querySelector('.md-logo-art'), svg = root.querySelector('svg');
+    var nav = root.getAttribute('data-mode') === 'nav';      // the small logo in the top bar
     if (!svg) return;
     var orbits = Array.prototype.map.call(svg.querySelectorAll('.md-lg-o'), function (g, k) {
       var c = g.getAttribute('data-c').split(' ').map(Number);
@@ -480,8 +481,8 @@ document.addEventListener('click', function (e) {
       tlean = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (window.innerWidth / 2)));
     }, { passive: true });
     document.addEventListener('pointerleave', function () { tx = 0; ty = 0; tlean = 0; });
-    art.addEventListener('click', function () { spinV += 9; blinkAt = performance.now(); });
-    art.addEventListener('pointerenter', function () { blinkAt = performance.now(); });
+    if (!nav) art.addEventListener('click', function () { spinV += 9; blinkAt = performance.now(); });
+    art.addEventListener('pointerenter', function () { blinkAt = performance.now(); if (nav) spinV += 6; });
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(root);
 
     function frame(now) {
@@ -490,22 +491,23 @@ document.addEventListener('click', function (e) {
       var t = (now - t0) / 1000;
       px += (tx - px) * 0.12; py += (ty - py) * 0.12; lean += (tlean - lean) * 0.06;
       spinV *= 0.94; spin += spinV;
-      var sc = Math.min(1, (window.scrollY || 0) / (window.innerHeight * 0.9));   // 0 at the top
+      // front page: 0 at the top, 1 once the hero is gone; top bar: the orbits sway as the page is read
+      var sc = nav ? 0 : Math.min(1, (window.scrollY || 0) / (window.innerHeight * 0.9));
       orbits.forEach(function (o) {
         var drift = Math.sin(t * (0.35 + 0.13 * o.k) + o.k * 2.1) * 3.2;          // slow precession
-        var a = drift + lean * (4 + 2 * o.k) * (o.k % 2 ? -1 : 1) + sc * (o.k === 2 ? -70 : 45 + 20 * o.k) + spin * (o.k === 1 ? -1 : 1);
+        var a = drift + lean * (4 + 2 * o.k) * (o.k % 2 ? -1 : 1) + (nav ? 10 * Math.sin((window.scrollY || 0) / 240 + o.k * 1.4) * (o.k % 2 ? -1 : 1) : sc * (o.k === 2 ? -70 : 45 + 20 * o.k)) + spin * (o.k === 1 ? -1 : 1);
         o.g.setAttribute('transform', 'rotate(' + a.toFixed(2) + ' ' + o.cx + ' ' + o.cy + ')');
       });
       // blink: a quick close and open every few seconds
       if (now > nextBlink) { blinkAt = now; nextBlink = now + 3500 + Math.random() * 4000; }
       var b = blinkAt < 0 ? 1 : (function (u) { return u > 1 ? 1 : 1 - Math.sin(Math.PI * u) * 0.92; })((now - blinkAt) / 180);
-      var dx = px * 9, dy = py * 7 + sc * 6;
+      var dx = px * 9, dy = py * 7 + (nav ? 0 : sc * 6);
       pupil.setAttribute('transform', 'translate(' + dx.toFixed(2) + ' ' + dy.toFixed(2) + ')');
       eye.setAttribute('transform', 'translate(' + ec[0] + ' ' + ec[1] + ') scale(1 ' + b.toFixed(3) + ') translate(' + (-ec[0]) + ' ' + (-ec[1]) + ')');
     }
     requestAnimationFrame(frame);
   }
 
-  function boot() { document.querySelectorAll('.md-logo').forEach(function (n) { try { logo(n); } catch (e) { if (window.console) console.error('[middoe]', e); } }); }
+  function boot() { document.querySelectorAll('.md-logo, .md-navlogo').forEach(function (n) { try { logo(n); } catch (e) { if (window.console) console.error('[middoe]', e); } }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();

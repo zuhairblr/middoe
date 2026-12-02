@@ -4,6 +4,14 @@ The full, formatted changelog is in the documentation:
 https://middoe.readthedocs.io/en/latest/changelog.html
 
 
+## 1.1.6
+
+Documentation; the code is the same as 1.1.5.
+
+- The logo in the top bar of every page is now the live vector logo: easier to see (thicker lines, the
+  lit-up colours in the dark theme), the eye follows the pointer and blinks, the orbits drift, sway as
+  the page is scrolled and spin when the pointer is on the logo.
+
 ## 1.1.5
 
 Documentation; the code is the same as 1.1.4.

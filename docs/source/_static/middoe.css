@@ -767,3 +767,27 @@ html[data-theme="dark"] .md-lg-orbits { filter: drop-shadow(0 0 6px rgba(255, 11
   .md-logo .md-lg-orbit { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }
   .md-lg-l, .md-lg-eye, .md-logo-ver { opacity: 1; transform: none; animation: none; }
 }
+
+/* ---------- the live logo in the top bar (templates/navbar-logo.html) ---------- */
+.md-navlogo {
+  --lg-mid: #194072; --lg-doe: #074173; --lg-bar: #990000; --lg-orbit: #ff6666; --lg-ring: #ff3333;
+  --lg-inner: #990000; --lg-dot: #660000; --lg-glow: rgba(255, 102, 102, 0);
+  display: inline-flex; align-items: center; padding: .15rem .25rem; margin-right: .4rem; border-radius: 12px;
+  transition: background .25s ease;
+}
+html[data-theme="dark"] .md-navlogo {
+  --lg-mid: #dfe8fa; --lg-doe: #a9c2ef; --lg-bar: #ff4d55; --lg-orbit: #ff7676; --lg-ring: #ff4f4f;
+  --lg-inner: #ffb4ae; --lg-dot: #ffffff; --lg-glow: rgba(255, 110, 110, .6);
+}
+.md-navlogo:hover { background: var(--md-accent-soft); }
+.md-navlogo .md-logo-art { display: block; width: auto; height: 3.1rem; aspect-ratio: 1016 / 671; max-width: none; cursor: pointer; }
+.md-navlogo .md-logo-art::before { display: none; }
+/* thicker lines: the drawing stays clear at this size */
+.md-navlogo .md-lg-orbit { stroke-width: 26px; }
+.md-navlogo .md-lg-ring { stroke-width: 14px; }
+.md-navlogo .md-lg-inner { stroke-width: 7px; }
+.md-navlogo .md-lg-dot { transform-box: fill-box; transform-origin: center; transform: scale(1.35); }
+.md-navlogo .md-lg-orbit { stroke-dasharray: none; stroke-dashoffset: 0; animation: none; }   /* no entrance on every page */
+.md-navlogo .md-lg-l, .md-navlogo .md-lg-eye { opacity: 1; animation: none; }
+html[data-theme="dark"] .md-navlogo .md-lg-eye { filter: drop-shadow(0 0 5px var(--lg-glow)); }
+.navbar-brand.logo.md-navlogo img { display: none; }
