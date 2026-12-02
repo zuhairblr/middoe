@@ -1,6 +1,17 @@
 Changelog
 =========
 
+1.1.5
+-----
+
+Documentation; the code is the same as 1.1.4.
+
+- Front page: the logo is now a live vector drawing, traced from the original: its own colours in the
+  light theme and a lit-up version in the dark theme (no white box). The orbits are drawn in, drift,
+  lean toward the pointer, turn with the scroll and spin on a click; the eye follows the pointer and
+  blinks. The current release stands next to it, large, in the colour of its line.
+- The logo as a vector file: ``docs/source/_static/middoe-logo.svg``.
+
 1.1.4
 -----
 
