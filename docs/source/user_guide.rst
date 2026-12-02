@@ -4,7 +4,7 @@
 Onboarding guide
 ################
 
-From installation to your own study, in five steps. Take them in order; each page ends with a button
+From installation to your own study, in six steps. Take them in order; each page ends with a button
 to the next one.
 
 .. grid:: 1
@@ -32,14 +32,22 @@ to the next one.
 
       The five choices that matter, and what to pick.
 
-   .. grid-item-card:: 4 · Results
+   .. grid-item-card:: 4 · Build your study
+      :link: ug_builder
+      :link-type: doc
+      :class-card: md-card md-step
+
+      Every dictionary and a run.py, with advice from your design space, constraints, parameters
+      and model.
+
+   .. grid-item-card:: 5 · Results
       :link: ug_results
       :link-type: doc
       :class-card: md-card md-step
 
       Is the model good enough? Where every file is.
 
-   .. grid-item-card:: 5 · Reference
+   .. grid-item-card:: 6 · Reference
       :link: ug_reference
       :link-type: doc
       :class-card: md-card md-step
@@ -78,5 +86,6 @@ the browser.
    getting_started
    ug_setup
    ug_settings
+   ug_builder
    ug_results
    ug_reference

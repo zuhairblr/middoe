@@ -1,6 +1,28 @@
 Changelog
 =========
 
+1.1.8
+-----
+
+Documentation; the code is the same as 1.1.7.
+
+- :doc:`ug_builder` (:ref:`setup-builder`): a new step of the onboarding guide (step 4 of 6) with one builder for every
+  dictionary. Tab 1 describes the problem: measurements, the model structure (smooth, stiff or
+  non-smooth; coupled parameters such as k0 and Ea; how many states are measured; the time of one
+  simulation), the parameter space and the process (inputs that can only ramp, costly samples, the
+  number of experiments, the cores), and a diagnosis shows what the builder concludes. Each of
+  ``system``, ``models``, ``insilicos``, ``iden_opt``, ``gsa``, ``des_opt`` and ``run.py`` has its own tab, with
+  advice for that dictionary (and a button that applies it), checks, and the code.
+- The advice comes from the design space (decision variables, how tight ``offt``, ``offl`` and the dead
+  time make it, how rugged the design criterion is likely to be), the parameter space (width, guesses
+  on a bound or at zero, the chance of several minima), the model structure, the identifiability and
+  conditioning, and the cost (``samp`` and ``maxpp`` are sized from the time of one simulation).
+- ``run.py`` now runs every round: preliminary runs, then one designed experiment per round, each
+  followed by a fit, ``estima`` when advised, and ``save_rounds``; with rival models it designs to tell
+  them apart until one passes the P-test.
+- The des_opt-only builder of "Choose the settings" and the builder of "Set up a study" are replaced
+  by links that open the builder of the matching dictionary (``ug_builder.html#build-iden``, ``#build-des``, ...).
+
 1.1.7
 -----
 

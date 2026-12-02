@@ -454,7 +454,6 @@ section#changelog > section > h2 { margin-top: .2rem; font-size: 1.35rem; }
 section#changelog > section > h2 .md-ver { font-size: 1em; }
 
 /* ======================================================================= settings builder */
-.mdw[data-widget="desopt"] .mdw-note { min-height: 4.4em; }
 .mdw-code { margin-top: .4rem; }
 .mdw-code pre { font-size: .8rem; line-height: 1.55; margin: 0; border-radius: 10px; white-space: pre; overflow-x: auto; }
 .mdw-code .md-codecopy { opacity: 1; }

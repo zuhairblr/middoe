@@ -7,7 +7,8 @@ Choose the settings
 
 .. rst-class:: md-lead
 
-Five choices cover most studies; everything else can keep its default. Pick a tab.
+Five choices cover most studies; everything else can keep its default. Pick a tab. To have them
+chosen for your problem and written out, use :doc:`ug_builder` (the next step).
 
 ``iden_opt['meth']`` and ``iden_opt['ob']`` are required.
 
@@ -36,6 +37,11 @@ Five choices cover most studies; everything else can keep its default. Pick a ta
            - ``'LS'`` with ``var-cov='H'``
 
       :octicon:`play` :ref:`See absolute vs relative error and the floor, interactively <ia-noise>`
+
+      .. admonition:: Build it
+         :class: tip md-buildlink
+
+         `The iden_opt builder <ug_builder.html#build-iden>`__ picks ``ob`` and ``var-cov`` from your measurement error and data.
 
    .. tab-item:: :octicon:`zap` Optimiser
 
@@ -68,6 +74,11 @@ Five choices cover most studies; everything else can keep its default. Pick a ta
          ``iden_opt['tol']`` between 1e-6 and 1e-9. A loose tolerance stops early and *still
          reports success*.
 
+      .. admonition:: Build it
+         :class: tip md-buildlink
+
+         `The iden_opt builder <ug_builder.html#build-iden>`__ picks ``meth`` and ``ms`` from your model structure, starting guess and bounds.
+
    .. tab-item:: :octicon:`shield-check` Uncertainty
 
       Set ``iden_opt['var-cov']`` **before** ``parmest``: ``'H'`` and ``'B'`` are computed there.
@@ -88,6 +99,11 @@ Five choices cover most studies; everything else can keep its default. Pick a ta
          * - ``'B'``
            - bootstrap, ``nboot`` refits :bdg-warning:`slow`; the estimates are the mean of the refits
            - non-linear models, few data. ``nboot`` 20–50 to check, 100–500 to report
+
+      .. admonition:: Build it
+         :class: tip md-buildlink
+
+         `The iden_opt builder <ug_builder.html#build-iden>`__ picks ``var-cov`` and ``nboot`` from the data per parameter and the cost of the model.
 
    .. tab-item:: :octicon:`goal` Design
 
@@ -117,11 +133,10 @@ Five choices cover most studies; everything else can keep its default. Pick a ta
       :octicon:`play` Interactively: :ref:`what D, A and E do to the confidence region <ia-sampling>` ·
       :ref:`how a design separates rival models <ia-discrim>`
 
-      .. rubric:: Build your design settings
+      .. admonition:: Build it
+         :class: tip md-buildlink
 
-      .. raw:: html
-
-         <div class="mdw" data-widget="desopt"></div>
+         `The des_opt builder <ug_builder.html#build-des>`__ picks the criterion, the search and its size from your design space, constraints, conditioning and model cost; `the gsa builder <ug_builder.html#build-gsa>`__ sizes the sensitivity analysis.
 
       .. rubric:: Ill-conditioned or sloppy problem?
 
@@ -175,6 +190,11 @@ Five choices cover most studies; everything else can keep its default. Pick a ta
       ``estima`` keeps its choice in ``models['mutation']``, and the parameters it fixes take their
       starting-guess value. Free them again before the next round if every round should re-rank all
       of them, or set ``iden_opt['model_update'] = False`` to leave ``models`` unchanged.
+
+      .. admonition:: Build it
+         :class: tip md-buildlink
+
+         `The models builder <ug_builder.html#build-mod>`__ flags guesses on a bound, near-fixed and coupled parameters; `run.py <ug_builder.html#build-run>`__ runs ``estima`` every round when it is advised.
 
 .. dropdown:: :octicon:`gear` Advanced keys (keep the defaults)
 
