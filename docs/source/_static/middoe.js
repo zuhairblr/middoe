@@ -320,3 +320,117 @@ document.addEventListener('click', function (e) {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
+
+// ======================================================================= front page: motion
+// The rotating answer, numbers that count up, cards that play when they come into view, the round as
+// a code walkthrough (steps advance by themselves until clicked), and a slight tilt of the hero figure.
+(function () {
+  'use strict';
+  var REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function inView(nodes, fn, margin) {
+    if (!window.IntersectionObserver) { nodes.forEach(fn); return; }
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { fn(e.target); io.unobserve(e.target); } });
+    }, { rootMargin: margin || '0px 0px -12% 0px' });
+    nodes.forEach(function (n) { io.observe(n); });
+  }
+
+  function rotate() {
+    document.querySelectorAll('.md-rot').forEach(function (r) {
+      var items = Array.prototype.slice.call(r.children), k = 0;
+      if (items.length < 2 || REDUCED) return;
+      setInterval(function () {
+        if (document.hidden) return;
+        var cur = items[k], nx = items[(k + 1) % items.length];
+        cur.classList.remove('md-on'); cur.classList.add('md-out');
+        setTimeout(function () { cur.classList.remove('md-out'); }, 500);
+        nx.classList.add('md-on');
+        k = (k + 1) % items.length;
+      }, 2800);
+    });
+  }
+
+  function counters() {
+    var nodes = Array.prototype.slice.call(document.querySelectorAll('[data-count]'));
+    if (REDUCED) return;
+    inView(nodes, function (n) {
+      var to = +n.getAttribute('data-count'), t0 = null, dur = 1100;
+      function f(ts) {
+        if (t0 === null) t0 = ts;
+        var a = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - a, 3);
+        n.textContent = String(Math.round(to * e));
+        if (a < 1) requestAnimationFrame(f);
+      }
+      n.textContent = '0';
+      requestAnimationFrame(f);
+    }, '0px');
+  }
+
+  function play() {
+    inView(Array.prototype.slice.call(document.querySelectorAll('.md-q, .md-spot')), function (n) { n.classList.add('md-in'); });
+  }
+
+  var CAP = [
+    'Fit the unknown parameters to all the data so far: weighted least squares or maximum likelihood, with a choice of optimisers.',
+    'How sure is each parameter? Confidence intervals, t-tests and correlations, from the Fisher matrix, the Hessian or a bootstrap.',
+    'Design the next experiment: inputs, switching times and sampling times that shrink the uncertainty the most (D, A, E, ME, ORB or SEM).',
+    'Run it, in silico as here or in the lab, add the data and start the next round. Rival models? mbdoe_md designs to tell them apart.'
+  ];
+  function showcase() {
+    document.querySelectorAll('.md-show').forEach(function (box) {
+      var steps = Array.prototype.slice.call(box.querySelectorAll('.md-show-steps button'));
+      var lines = Array.prototype.slice.call(box.querySelectorAll('.md-ln'));
+      var cap = box.querySelector('.md-show-cap');
+      var k = 0, timer = null, STEP = 4500, visible = false, held = false;
+      box.style.setProperty('--md-step', STEP + 'ms');
+      function go(i) {
+        k = i;
+        steps.forEach(function (b, j) {
+          var on = j === i;
+          b.classList.toggle('md-on', on); b.setAttribute('aria-selected', on);
+          if (on) { var bar = b.querySelector('i'); if (bar) { bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; } }
+        });
+        lines.forEach(function (l) { l.classList.toggle('md-on', +l.getAttribute('data-i') === i); });
+        if (cap) cap.textContent = CAP[i];
+      }
+      function tick() { clearTimeout(timer); if (!visible || held || REDUCED) return; timer = setTimeout(function () { go((k + 1) % steps.length); tick(); }, STEP); }
+      steps.forEach(function (b, i) {
+        b.addEventListener('click', function () { held = true; box.classList.add('md-paused'); go(i); clearTimeout(timer); });
+      });
+      box.addEventListener('mouseleave', function () { if (held) { held = false; box.classList.remove('md-paused'); go(k); tick(); } });
+      if (REDUCED) box.classList.add('md-paused');
+      if (window.IntersectionObserver) {
+        new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible) { go(k); tick(); } else clearTimeout(timer); }, { threshold: .35 }).observe(box);
+      }
+      go(0);
+    });
+  }
+
+  function tilt() {
+    if (REDUCED || !(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches)) return;
+    document.querySelectorAll('.md-land').forEach(function (hero) {
+      var card = hero.querySelector('.md-tilt > .mdw'), bg = hero.querySelector('.md-land-bg');
+      if (!card) return;
+      var raf = null;
+      hero.addEventListener('mousemove', function (e) {
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = null;
+          var r = hero.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+          card.style.transform = 'rotateY(' + (x * 6).toFixed(2) + 'deg) rotateX(' + (-y * 5).toFixed(2) + 'deg) translateZ(0)';
+          if (bg) bg.style.transform = 'translate(' + (x * -14).toFixed(1) + 'px,' + (y * -10).toFixed(1) + 'px)';
+        });
+      });
+      hero.addEventListener('mouseleave', function () { card.style.transform = ''; if (bg) bg.style.transform = ''; });
+    });
+  }
+
+  function boot() {
+    if (!document.querySelector('.md-land')) return;
+    [rotate, counters, play, showcase, tilt].forEach(function (f) {
+      try { f(); } catch (e) { if (window.console) console.error('[middoe]', e); }
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();

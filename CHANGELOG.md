@@ -4,6 +4,16 @@ The full, formatted changelog is in the documentation:
 https://middoe.readthedocs.io/en/latest/changelog.html
 
 
+## 1.1.4
+
+Documentation; the code is the same as 1.1.3.
+
+- A new front page, full width: a hero with drifting confidence ellipses and the three questions MIDDoE
+  answers in turn; the journals the methods are published in; numbers that count up; the three
+  questions as animated cards; one round of a study as a code walkthrough that steps through the four
+  calls; a spotlight on the ORB and SEM design of 1.1; the paths into the documentation; a closing
+  call to get started. Every motion stops with the system setting "reduce motion".
+
 ## 1.1.3
 
 Documentation; the code is the same as 1.1.2.

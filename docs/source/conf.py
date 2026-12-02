@@ -93,7 +93,7 @@ html_js_files = ['middoe.js', 'middoe-widgets.js']
 html_title = 'MIDDoE'
 html_logo = '_static/middoe-logo.png'        # top bar, next to the name
 html_favicon = '_static/middoe-logo.png'
-html_sidebars = {'**': ['md-globalnav']}        # the full tree on every page, the front page included
+html_sidebars = {'index': [], '**': ['md-globalnav']}   # the full tree on every page; the front page is a wide landing
 html_theme_options = {
     'icon_links': [{'name': 'GitHub', 'url': 'https://github.com/zuhairblr/middoe',
                     'icon': 'fa-brands fa-github'},
