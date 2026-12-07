@@ -1,6 +1,18 @@
 Changelog
 =========
 
+2.0.0
+-----
+
+The stable release. The code is the same as 1.1.9.
+
+- The design for ill-conditioned and sloppy systems that grew over the 1.1 releases is complete and
+  stable: the ORB and SEM criteria, their run-time log (``des_opt['conv_rep']``), the ``insilicos``
+  argument of ``mbdoe_pp``, tutorial :ref:`4d <tut-convrep>` and the case studies of the ORB/SEM paper
+  (:doc:`ug_illcond`).
+- The 1.1 line (1.1.0 to 1.1.9) becomes :md-ver110:`2.0.0`: no change to the API, the dictionaries or
+  the results, so studies and notebooks written for 1.1.x run unchanged.
+
 1.1.9
 -----
 

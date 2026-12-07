@@ -4,6 +4,16 @@ The full, formatted changelog is in the documentation:
 https://middoe.readthedocs.io/en/latest/changelog.html
 
 
+## 2.0.0
+
+The stable release. The code is the same as 1.1.9.
+
+- The design for ill-conditioned and sloppy systems that grew over the 1.1 releases is complete and
+  stable: the ORB and SEM criteria, their run-time log (`des_opt['conv_rep']`), the `insilicos`
+  argument of `mbdoe_pp`, tutorial 4d and the case studies of the ORB/SEM paper.
+- The 1.1 line (1.1.0 to 1.1.9) becomes 2.0.0: no change to the API, the dictionaries or the results,
+  so studies and notebooks written for 1.1.x run unchanged.
+
 ## 1.1.9
 
 Fix: console output on Windows.

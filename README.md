@@ -5,7 +5,7 @@
 <h1 align="center">MIDDoE: Model Identification, Discrimination and Design of Experiments</h1>
 
 <p align="center">
-    <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/badge/PyPI-v1.1.9-blue?logo=pypi&logoColor=white" alt="PyPI version 1.1.9"></a>
+    <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/badge/PyPI-v2.0.0-blue?logo=pypi&logoColor=white" alt="PyPI version 2.0.0"></a>
     <a href="https://pypi.org/project/middoe/"><img src="https://img.shields.io/pypi/pyversions/middoe?label=Python&cacheSeconds=3600" alt="Python versions"></a>
     <a href="https://middoe.readthedocs.io/en/latest/"><img src="https://img.shields.io/readthedocs/middoe?label=docs&cacheSeconds=3600" alt="Documentation"></a>
     <a href="https://doi.org/10.1016/j.dche.2025.100276"><img src="https://img.shields.io/badge/paper-DCHE%202025-informational" alt="Paper"></a>

@@ -18,7 +18,7 @@ or on your PC.
    of its title: :md-ver:`v1.0.0` notebooks install ``middoe==1.0.0`` in Colab, :md-ver110:`v1.1.0`
    notebooks install ``middoe==1.1.0``, and the buttons open each notebook as released with its
    version. A notebook says so if another version is installed. The ill-conditioned-systems material
-   (ORB and SEM designs and their run-time log) grows over the 1.x releases toward the stable
+   (ORB and SEM designs and their run-time log) grew over the 1.1 releases and is stable in
    **2.0.0**; later versions add their own notebooks and keep these as they are.
 
 .. raw:: html

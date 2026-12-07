@@ -988,7 +988,7 @@ Ill-conditioned and sloppy systems
 
 ORB and SEM, the run-time log and the ``insilicos`` argument of ``mbdoe_pp`` are in MIDDoE
 :md-ver:`v1.0.0`; their documentation, tutorial 4d and the case studies of the paper below came with
-:md-ver110:`v1.1.0`. This part of MIDDoE grows over the 1.x releases toward the stable
+:md-ver110:`v1.1.0`. This part of MIDDoE grew over the 1.1 releases and is stable in
 :md-ver110:`2.0.0`. The methods are those of Tabrizi, Z., Leal da Silva, W.R., & Bezzo, F. (2026).
 Two novel criteria for model-based design of experiments in ill-conditioned systems. *Computers &
 Chemical Engineering*, 214, 109806. https://doi.org/10.1016/j.compchemeng.2026.109806
