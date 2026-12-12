@@ -4,6 +4,19 @@ The full, formatted changelog is in the documentation:
 https://middoe.readthedocs.io/en/latest/changelog.html
 
 
+## 2.0.1
+
+Fix: parameters the data cannot determine no longer pass the t-test.
+
+- With too few or too uninformative data (an Arrhenius pair measured at one temperature, fewer
+  observations than parameters), the pseudo-inverse of a singular information matrix, or a bootstrap
+  whose replicates do not move them, gave such parameters tiny intervals and huge t-values.
+  `uncert()` now finds the combinations of parameters that leave the predictions unchanged and gives
+  every parameter in them an unbounded interval and t = 0, whatever `'var-cov'`; a warning names
+  them. `'identifiable'` and `'unseen_groups'` in its results say which, and how many of each group
+  to fix. Results of identifiable parameters are unchanged.
+- A re-run of the release workflow refreshes the files of an existing GitHub release instead of failing.
+
 ## 2.0.0
 
 The stable release. The code is the same as 1.1.9.

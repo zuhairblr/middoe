@@ -988,6 +988,20 @@ def uncert(resultpr, system, models, iden_opt, case=None, data=None):
         )
         observed_values = obs
         sigma_rows = resultpr[solver].get('sigma_rows') if isinstance(resultpr[solver], dict) else None
+        ill = (resultpr[solver].get('ill_report') if isinstance(resultpr[solver], dict) else None) or {}
+        identifiable = ill.get('identifiable')
+        unseen_groups = ill.get('unseen_groups') or []
+        if identifiable is not None and not np.all(identifiable):
+            act = np.where(np.asarray(thetas if len(thetas) == len(thetac) else np.ones(len(thetac)), bool))[0]
+            names = (models.get('theta_names') or {}).get(solver) or []
+            nm = lambda j: names[act[j]] if act[j] < len(names) else f'theta[{act[j]}]'
+            txt = '; '.join('{' + ', '.join(nm(j) for j in g['params']) + '}'
+                            + (f" (fix {g['n_unseen']})" if g['n_unseen'] > 1 else '') for g in unseen_groups)
+            logger.warning(
+                f"Model '{solver}': these data cannot determine every parameter. Within each group the "
+                f"parameters can change together without changing the predictions: {txt}. Their CI is "
+                f"unbounded and t = 0, whatever var-cov method is used. Fix one parameter per group (the "
+                f"estimability ranking says which), or add experiments that separate them.")
 
         resultun[solver] = {
             'optimization_result': solver_results,
@@ -1014,7 +1028,9 @@ def uncert(resultpr, system, models, iden_opt, case=None, data=None):
             'M': M,
             'sigma_rows': sigma_rows,
             'tv_sens_m': (resultpr[solver].get('tv_sens_m') if isinstance(resultpr[solver], dict)
-                          else None)
+                          else None),
+            'identifiable': identifiable,
+            'unseen_groups': unseen_groups,
         }
 
     # Store back eps
@@ -1264,6 +1280,12 @@ def _uncert_metrics(
     _TINY_EIG      = 1e-12   # ill if min eigenvalue < this
     _REPORT_LEVEL  = logging.INFO  # keep it white in most color schemes
     _SIG_FLOOR     = 1e-12   # floor for absolute sigmas
+    # A direction in parameter space is 'unseen' by the data when the singular value of the scaled
+    # sensitivities along it is at the level of finite-difference / solver noise relative to the
+    # largest one (_NULL_RTOL) and its relative standard deviation 1/s exceeds 100 % (s < 1).
+    # A parameter that loads on an unseen direction by more than _NULL_LOAD is not identifiable.
+    _NULL_RTOL     = 1e-5
+    _NULL_LOAD     = 1e-3
 
     if sens_method not in ('forward', 'central'):
         raise ValueError(f"Unknown sens_m={sens_method!r}; valid values: ['central', 'forward']")
@@ -1506,10 +1528,37 @@ def _uncert_metrics(
     sig_rows = np.concatenate([np.array([s for _, _, s in var_measurements[v]]) for v in Q_accum])
     try:
         Qs = LSA * th_abs[None, :] / sig_rows[:, None]
-        s = np.linalg.svd(Qs, compute_uv=False)
+        _, s, Vt = np.linalg.svd(Qs, full_matrices=True)
+        s = np.concatenate([s, np.zeros(n_active - s.size)])   # fewer rows than parameters
         ill_report['Q_singular_values'] = s
-        ill_report['Q_rank'] = int(np.sum(s > s[0] * max(Qs.shape) * np.finfo(float).eps))
+        unseen = (s <= s[0] * _NULL_RTOL) & (s < 1.0) if s.size and s[0] > 0 else np.ones(s.size, bool)
+        ill_report['Q_rank'] = int(np.sum(~unseen))
         ill_report['Q_cond'] = float(s[0] / s[-1]) if s[-1] > 0 else np.inf
+        # parameters the data cannot determine: those that load on an unseen direction
+        U0 = Vt[unseen].T                                  # (n_active, n_unseen)
+        load = np.sqrt(np.sum(U0 ** 2, axis=1)) if U0.size else np.zeros(n_active)
+        ill_report['identifiable'] = load <= _NULL_LOAD
+        # groups of parameters that move together without changing the predictions. The basis of the
+        # unseen subspace is arbitrary, its projector P = U0 U0' is not: two parameters belong to one
+        # group when P couples them (connected components). The number of unseen directions in a
+        # group is how many of its parameters must be fixed (or separated by new data).
+        P = U0 @ U0.T if U0.size else np.zeros((n_active, n_active))
+        d = np.sqrt(np.clip(np.diag(P), 1e-300, None))
+        link = (np.abs(P) / np.outer(d, d) > 0.05) & np.outer(load > _NULL_LOAD, load > _NULL_LOAD)
+        groups, seen = [], set()
+        for i in np.where(load > _NULL_LOAD)[0]:
+            if i in seen:
+                continue
+            comp, stack = [], [i]
+            while stack:
+                j = stack.pop()
+                if j in seen:
+                    continue
+                seen.add(j); comp.append(int(j))
+                stack.extend(np.where(link[j])[0].tolist())
+            comp.sort()
+            groups.append({'params': comp, 'n_unseen': int(round(float(np.trace(P[np.ix_(comp, comp)]))))})
+        ill_report['unseen_groups'] = groups
     except Exception as e:
         ill_report['Q_error'] = str(e)
 
@@ -1523,6 +1572,7 @@ def _uncert_metrics(
         ill_report['M_error'] = str(e)
 
     ill_report['is_rank_deficient'] = ill_report.get('Q_rank', n_active) < n_active
+    ill_report['n_obs'] = int(LSA.shape[0])
     ill_report['is_sloppy'] = ill_report.get('M_cond', np.inf) >= _SLOPPY_THRESH
     ill_report['is_ill_conditioned'] = (
         ill_report['is_rank_deficient'] or
@@ -1547,22 +1597,32 @@ def _uncert_metrics(
         pass
 
     # Confidence intervals and t-values
-    if varcov == 'B':
-        CI = tcrit * np.sqrt(np.diag(V))[active_idx]
-        theta_std = np.sqrt(np.diag(V))[active_idx]
-    else:
-        CI = tcrit * np.sqrt(np.diag(V))
-        theta_std = np.sqrt(np.diag(V))
-    print(f'CI: {CI}')
+    with np.errstate(invalid='ignore'):
+        if varcov == 'B':
+            theta_std = np.sqrt(np.diag(V))[active_idx]
+        else:
+            theta_std = np.sqrt(np.diag(V))
+
+    # Parameters these data cannot determine. Along an unseen direction the information is zero, so
+    # the variance of every parameter that moves along it is unbounded. The pseudo-inverse drops that
+    # direction instead and leaves such parameters a finite, often tiny, variance (huge t-values);
+    # a bootstrap does the same when the optimiser does not move them. Whatever the var-cov method,
+    # they get an unbounded CI and t = 0: not significant. The other parameters keep their values.
+    ident = np.asarray(ill_report.get('identifiable', np.ones(n_active, bool)), bool)
+    if ident.size == n_active and not ident.all():
+        theta_std = np.where(ident, theta_std, np.inf)
+        ill_report['summary'] += f"; not identifiable: {np.where(~ident)[0].tolist()} (active index)"
+    CI = tcrit * theta_std
 
     with np.errstate(divide='ignore', invalid='ignore'):
         numer = theta_full[active_idx] * thetac_arr[active_idx]
-        # no sensitivity / zero variance -> t is undefined (NaN), not infinite
-        t_values = np.where(theta_std != 0, numer / theta_std, np.nan)
+        # unbounded variance -> t = 0; no sensitivity at all / zero variance -> undefined (NaN)
+        t_values = np.where(np.isinf(theta_std), 0.0,
+                            np.where(theta_std != 0, numer / theta_std, np.nan))
 
     # Z-scores (normalized sensitivities)
     resp_sigs = np.concatenate([np.array([s for _, _, s in var_measurements[v]]) for v in Q_accum])
-    Z = LSA * theta_std / resp_sigs[:, None]
+    Z = LSA * np.where(np.isfinite(theta_std), theta_std, 0.0) / resp_sigs[:, None]
     # per-row sigma (rows of LSA), exported for sc_estima's scaled sensitivities
     try:
         if isinstance(resultpr.get(solver, None), dict):
