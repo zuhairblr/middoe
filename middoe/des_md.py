@@ -679,6 +679,7 @@
 
 
 from middoe.des_utils import _slicer, _reporter,  configure_logger, _show_design_plot
+from middoe.des_utils import _check_group_samples
 from middoe.des_utils import (_validate_des_inputs, _theta_scaling, _sigma_y, _theta_cov_x,
                               _dead_time, _DesignEncoding, _initial_sample_u, _simula_memo,
                               _sim_memo_clear)
@@ -1378,12 +1379,12 @@ def _optimiser_md(
         group_id = tv_ophi_sampling[var]
         sampling_groups[group_id].append(var)
 
+    n_free = _check_group_samples(tv_ophi_vars, tv_ophi_seg, tv_ophi_sampling, tv_ophi_forcedsamples)
     for group_id, group_vars in sampling_groups.items():
         var = group_vars[0]
         i = tv_ophi_vars.index(var)
         seg = tv_ophi_seg[i]
-        num_forced = len(tv_ophi_forcedsamples[var])
-        num_free = seg - num_forced
+        num_free = n_free[group_id]      # designed samples, shared by the group
         lo, hi = ti / tf, 1 - ti / tf
 
         idxs = list(range(start, start + num_free))

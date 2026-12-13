@@ -80,9 +80,9 @@ def _slicer(x, index_dict, tlin, tv_ophi_forcedsamples, tv_ophi_sampling):
     when measurements are taken simultaneously (e.g., multi-sensor instruments).
 
     **Forced Sampling**:
-    Forced sampling times (typically boundaries) are merged with free sampling times.
-    The convention used here assumes forced[0] is the initial time and forced[1:] are
-    final/boundary times.
+    Forced sampling times of each output are merged with the designed (shared) sampling
+    times of its group, in time order; outputs of one group can have different forced
+    samples.
 
     See Also
     --------
@@ -131,13 +131,13 @@ def _slicer(x, index_dict, tlin, tv_ophi_forcedsamples, tv_ophi_sampling):
 
         shared_vars = sampling_groups[group]
         group_idx_lists = [index_dict['st'][v] for v in shared_vars]
-        forced = tv_ophi_forcedsamples[shared_vars[0]]
         raw_times = [x[i] for i in group_idx_lists[0]]
         snapped = [float(tlin[np.argmin(np.abs(tlin - t))]) for t in raw_times]
-        full_times = forced[:1] + snapped + forced[1:]
 
+        # the designed times are shared by the group; each output adds its own forced samples,
+        # in time order
         for v in shared_vars:
-            St[v] = full_times
+            St[v] = sorted(snapped + [float(f) for f in tv_ophi_forcedsamples.get(v, [])])
 
         processed_groups.add(group)
 
@@ -968,10 +968,34 @@ def _sampling_gaps(tv_ophi_offsett, tf, t_r):
 #     between the start of the run and the first switch and between the last switch and the
 #     end (offt rounded up to whole grid steps);
 #   - sampling times lie on the grid, at least max(offt, t_r) apart, and at least that far from
-#     every forced sample.
+#     every forced sample of their group.
 # Ordered times and monotone levels use stick-breaking: the free room (span minus the minimum
 # gaps) is split into one more part than there are points, each u_j taking a share of what is
 # left; with u uniform, the split is uniform over all possible splits.
+
+def _check_group_samples(tv_ophi_vars, tv_ophi_seg, tv_ophi_sampling, tv_ophi_forcedsamples):
+    r"""
+    Outputs of a sampling group share their designed sampling times; each output's forced samples
+    count among its ``sp`` samples, so ``sp`` minus the number of forced samples must be the same
+    for every output of a group. Raises ValueError otherwise.
+    """
+    n_free = {}
+    for v, seg in zip(tv_ophi_vars, tv_ophi_seg):
+        g = tv_ophi_sampling[v]
+        k = int(seg) - len(tv_ophi_forcedsamples.get(v, []))
+        if k < 0:
+            raise ValueError(
+                f"Design output '{v}': {len(tv_ophi_forcedsamples[v])} forced samples ('samp_f') but "
+                f"only {seg} samples ('sp'). Raise 'sp' or remove forced samples.")
+        if g in n_free and n_free[g] != k:
+            members = [w for w in tv_ophi_vars if tv_ophi_sampling[w] == g]
+            raise ValueError(
+                f"Design outputs {members} share their designed sampling times (group '{g}'), so 'sp' "
+                "minus the number of forced samples ('samp_f') must be the same for each of them "
+                "(forced samples themselves may differ).")
+        n_free[g] = k
+    return n_free
+
 
 def _stick_shares(u):
     r"""Cumulative shares (non-decreasing, in [0, 1]) of the free room for len(u) points."""
@@ -1114,7 +1138,8 @@ class _DesignEncoding:
                 continue
             gap = max(gaps[tv_ophi_vars.index(v)] for v in members)
             m = max(1, math.ceil(gap / self.step - 1e-9))
-            forced = [float(f) for f in tv_ophi_forcedsamples.get(members[0], [])]
+            # the designed times are shared: they keep clear of every member's forced samples
+            forced = [float(f) for v in members for f in tv_ophi_forcedsamples.get(v, [])]
             allowed = np.array([k for k in range(lo_i, hi_i + 1)
                                 if all(abs(k * self.step - f) >= gap - 1e-12 for f in forced)], dtype=int)
             if len(allowed) == 0 or (len(allowed) - 1) - (len(sidx) - 1) * m < 0:

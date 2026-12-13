@@ -4,6 +4,20 @@ The full, formatted changelog is in the documentation:
 https://middoe.readthedocs.io/en/latest/changelog.html
 
 
+## 2.0.2
+
+Fix: forced sampling times inside the run, and sampling groups with different forced samples.
+
+- A designed experiment listed the forced sampling times (`samp_f`) of an output first and last,
+  around the designed ones, so a forced time inside the run (`[0, 8, 16]`) came out of time order.
+  The sampling times are now sorted.
+- Outputs of one sampling group (`samp_s`) all got the forced samples of the first of them. Each
+  output now keeps its own forced samples; the group shares its designed sampling times, which keep
+  clear of every member's forced samples. `sp` minus the number of forced samples must therefore be
+  the same for the outputs of a group; otherwise the design stops with a message saying so.
+- Designs whose outputs have the same forced samples at the start and the end of the run (the usual
+  case) are unchanged.
+
 ## 2.0.1
 
 Fix: parameters the data cannot determine no longer pass the t-test.

@@ -251,7 +251,8 @@ The **system** dictionary is a central hub for all MIDDoE operations. It specifi
                'unc': 0.005,           # Measurement std dev (absolute if errt='abs', relative if 'rel')
                'offt': 0.3,            # Min interval between sampling times, and to forced samples
                                        # (absolute, same units as t_s; at least t_r)
-               'samp_s': 1,            # Sampling group id (integer): outputs with the same id share sampling times
+               'samp_s': 1,            # Sampling group id (integer): outputs with the same id share their
+                                       # designed sampling times; their forced ones (samp_f) may differ
                'samp_f': [0, 16]       # Forced sampling times: always sample at t=0 and t=16
            },
            'y2': {
