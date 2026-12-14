@@ -462,7 +462,10 @@ The **des_opt** dictionary is a settings dictionary to conduct MBDoE-MD and MBDo
            'maxmd': 5,     # Max generations/iterations for MD ('DEPS': DE maxmd//2, then PS maxmd)
            'tolmd': 1,     # Required, kept for compatibility; no effect (see notes)
            'maxpp': 100,   # Max generations/iterations for PP (as maxmd)
-           'tolpp': 1      # Required, kept for compatibility; no effect (see notes)
+           'tolpp': 1,     # Required, kept for compatibility; no effect (see notes)
+           'ftol': 1e-6,   # Optional: stop once the best value improves by less than this (relative)
+                           # over the last iterations; 0 = always run maxpp/maxmd (see notes)
+           'xtol': 1e-3    # Optional, 'PS': stop once the step is below this share of each range
        },
 
        'plt': True     # Plot the designed experiment (des_opt['plt'])
@@ -473,9 +476,16 @@ Notes on ``des_opt``:
 - **Option aliases.** For backward compatibility with the MIDDoE paper and older scripts, ``meth`` also accepts ``'L'`` (→ ``'PS'``), ``'G'`` (→ ``'DE'``) and ``'GL'`` (→ ``'DEPS'``).
 - **Priors.** ``priors`` defaults to ``False``, which matches eq. 4 of the paper (prior term neglected). ``models['V_matrix']`` is stored by ``uncert()`` in physical parameter units; with ``priors=True`` it is converted internally to the normalised (θ/θc) units of the design FIM before it is inverted and added. If no ``V_matrix`` is available, no prior is added. The code used for the MIDDoE paper always added this prior; set ``priors=True`` to reproduce those designs.
 - **Measurement error.** The design FIM and the BFF criterion use ``system['tvo'][y]['unc']`` interpreted according to ``system['errt']`` / ``system['tvo'][y]['errt']`` (see the ``system`` notes above).
-- **Iteration keys.** The optimisers stop after ``maxpp``/``maxmd`` generations (or iterations of
-  pattern search). ``tolpp``/``tolmd`` are still required but have no effect: the search has no
-  constraints to handle (next note).
+- **Iteration keys.** ``maxpp``/``maxmd`` is the most generations (or iterations of pattern search)
+  an optimiser may take. It stops earlier once it has converged: when the best value has improved by
+  less than ``ftol`` (relative, default 1e-6) over its last iterations (12 for pattern search; a tenth
+  of ``maxpp``/``maxmd``, between 10 and 50, for differential evolution), and for pattern search also
+  when its step is below ``xtol`` (default 1e-3) of each variable's range. ``ftol=0`` turns the first rule off and
+  ``xtol=0`` the second; with both at 0 the search runs all its iterations. The output says why the search stopped (``[MBDoE-PP] PS stopped: …``). One
+  pattern-search iteration tries every variable both ways: up to 2 × (number of variables)
+  simulations. ``tolpp``/``tolmd`` are still required but have no effect: the search has no
+  constraints to handle (next note). The starting designs of a search are drawn from NumPy's global
+  generator, so ``np.random.seed`` makes a design reproducible.
 - **Design constraints.** Every design the optimiser tries meets all design constraints: the input
   bounds, ``offl`` between consecutive levels (rising for ``'inc'``, falling for ``'dec'``, either
   way for ``'rel'``), ``offt`` between switches and at both ends of the run, and the minimum gap

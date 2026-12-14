@@ -1,6 +1,19 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+Experiment design: the optimisers stop once they have converged.
+
+- ``maxpp``/``maxmd`` is now the most iterations a design optimiser may take, not a number it always
+  runs. Pattern search and differential evolution stop earlier when the best value has improved by
+  less than ``ftol`` (relative, default 1e-6) over their last iterations; pattern search also stops
+  once its step is below ``xtol`` (default 1e-3) of each variable's range. In tests pattern search
+  reached the same design with 40 to 70 % fewer simulations. ``ftol = 0`` and ``xtol = 0`` in
+  ``des_opt['itr']`` keep the old behaviour (every iteration). The output says why each search stopped.
+- The starting designs of a search follow ``np.random.seed``, so a seeded design is reproducible.
+
 2.0.2
 -----
 

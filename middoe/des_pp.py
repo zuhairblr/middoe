@@ -25,6 +25,7 @@ from pymoo.core.problem import ElementwiseProblem
 from pymoo.optimize import minimize as pymoo_minimize
 from pymoo.algorithms.soo.nonconvex.de import DE
 from pymoo.algorithms.soo.nonconvex.pattern import PatternSearch
+from middoe.opt_stop import termination as _termination, get_ftol as _get_ftol, get_xtol as _get_xtol
 from pymoo.operators.sampling.lhs import LHS
 
 logger = logging.getLogger(__name__)
@@ -67,7 +68,7 @@ def mbdoe_pp(
             * 'SEM': Spectral Entropy Maximisation - Keeps the FIM eigenvalues above machine precision, normalises them to shares rho_i = lambda_i / sum(lambda) and maximises their Shannon entropy divided by its maximum log(n_eff), so the information is spread evenly over the parameter directions; 1 means all directions equally informed. No inversion. Advantages: suited to ill-conditioned or singular problems; most significant parameters, robust at high noise. Disadvantages: does not control which parameters end up correlated. Same reference.
 
         - 'itr' : dict
-            Iteration controls with keys 'maxpp' (int, number of generations for DE or iterations for PS; with 'DEPS', DE runs maxpp//2 generations, then PS maxpp iterations), 'tolpp' (float, required, kept for compatibility; no effect, since every design the search tries meets the design constraints), 'pps' (int, DE population size; not used by 'PS').
+            Iteration controls with keys 'maxpp' (int, most generations for DE or iterations for PS, one iteration trying every design variable both ways, up to 2 x variables evaluations; with 'DEPS', DE runs at most maxpp//2 generations, then PS at most maxpp iterations), 'ftol' (float, optional, default 1e-6: stop once the best value has improved by less than this, relative, over the last iterations, 12 for PS and 10-50 generations for DE; 0 turns this off), 'xtol' (float, optional, default 1e-3: pattern search has converged when its step falls below this fraction of each variable's range; 0 turns this off), 'tolpp' (float, required, kept for compatibility; no effect, since every design the search tries meets the design constraints), 'pps' (int, DE population size; not used by 'PS').
 
         - 'eps' : float
             Perturbation step size for numerical derivatives (normalised parameter units, > 0). Required; None raises ValueError.
@@ -1368,16 +1369,25 @@ def _optimiser(
     start_ps = _initial_sample_u(n_var, 20)
     start_de = _initial_sample_u(n_var, population_size)
 
+    ftol = _get_ftol(des_opt.get('itr'))
+    xtol = _get_xtol(des_opt.get('itr'))
+    stops = []
+
+    def _stop(method, n_max):
+        t = _termination(method, n_max, ftol, xtol)
+        stops.append((method, t))
+        return t
+
     _sim_memo_clear()
     try:
         if optmethod == 'PS':
             algorithm = PatternSearch(sampling=start_ps)
-            res_refine = pymoo_minimize(problem, algorithm, termination=('n_gen', maxpp), callback=callback,
+            res_refine = pymoo_minimize(problem, algorithm, termination=_stop('PS', maxpp), callback=callback,
                                         verbose=True)
         elif optmethod == 'DE':
             algorithm = DE(pop_size=population_size, sampling=start_de, variant='DE/rand/1/bin', CR=0.7)
             res_refine = pymoo_minimize(problem, algorithm,
-                                        termination=('n_gen', maxpp),
+                                        termination=_stop('DE', maxpp),
                                         callback=callback,
                                         verbose=True,
                                         save_history=True)
@@ -1386,7 +1396,7 @@ def _optimiser(
             metrics_history_de = []
             callback_de = _callback(metrics_history_de)
             res_de = pymoo_minimize(problem, algorithm_de,
-                                    termination=('n_gen', maxpp // 2),
+                                    termination=_stop('DE', max(maxpp // 2, 1)),
                                     callback=callback_de,
                                     verbose=True,
                                     save_history=True)
@@ -1394,7 +1404,7 @@ def _optimiser(
             algorithm_refine = PatternSearch()
             callback_ps = _callback(metrics_history)
             res_refine = pymoo_minimize(problem, algorithm_refine,
-                                        termination=('n_gen', int(maxpp)),
+                                        termination=_stop('PS', int(maxpp)),
                                         x0=res_de.X,
                                         callback=callback_ps,
                                         verbose=True)
@@ -1402,6 +1412,9 @@ def _optimiser(
             raise ValueError(f"optmethod must be 'PS', 'DE' or 'DEPS' (aliases 'L', 'G', 'GL'), got {optmethod!r}")
     finally:
         _sim_memo_clear()
+        for method, t in stops:
+            if t.reason:
+                print(f'[MBDoE-PP] {method} stopped: {t.reason}')
 
     # the result is returned as the design vector x (not the search vector u)
     if getattr(res_refine, 'X', None) is not None:

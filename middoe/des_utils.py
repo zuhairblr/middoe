@@ -1200,7 +1200,8 @@ class _DesignEncoding:
 def _initial_sample_u(n_var, n):
     r"""``n`` starting points in [0, 1]^n_var: the centre plus ``n - 1`` Latin-hypercube points."""
     from scipy.stats import qmc
-    rest = qmc.LatinHypercube(d=n_var).random(max(int(n) - 1, 1))
+    # seeded from NumPy's global generator, so np.random.seed() makes a design reproducible
+    rest = qmc.LatinHypercube(d=n_var, seed=np.random.randint(2 ** 31 - 1)).random(max(int(n) - 1, 1))
     return np.vstack([np.full((1, n_var), 0.5), rest])
 
 

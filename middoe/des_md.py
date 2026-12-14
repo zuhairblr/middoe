@@ -694,6 +694,7 @@ from middoe.krnl_simula import simula
 from collections import defaultdict
 import numpy as np
 from pymoo.algorithms.soo.nonconvex.pattern import PatternSearch
+from middoe.opt_stop import termination as _termination, get_ftol as _get_ftol, get_xtol as _get_xtol
 from typing import Dict, Any, Union
 
 
@@ -734,8 +735,14 @@ def mbdoe_md(
 
             - 'itr' : dict
                 Iteration controls:
-                    * 'maxmd': int — number of generations (DE) or iterations (PS);
-                      with 'DEPS', DE runs maxmd/2 generations, then PS maxmd iterations
+                    * 'maxmd': int — most generations (DE) or iterations (PS; one iteration tries
+                      every design variable both ways, up to 2 x variables evaluations);
+                      with 'DEPS', DE runs at most maxmd/2 generations, then PS at most maxmd iterations
+                    * 'ftol': float, optional (default 1e-6) — stop once the best value has improved by
+                      less than this (relative) over the last iterations (12 for PS, 10-50 generations
+                      for DE); 0 turns this off
+                    * 'xtol': float, optional (default 1e-3) — pattern search has converged when its step
+                      falls below this fraction of each variable's range (0 turns this off)
                     * 'tolmd': float — required, kept for compatibility; no effect (every design
                       the search tries meets the design constraints, so there is no constraint tolerance)
                     * 'pps': int — DE population size (not used by 'PS')
@@ -1162,7 +1169,8 @@ def _run_single_md(des_opt, system, models, core_number=0, round=round):
         active_solvers, theta_parameters,
         eps, maxmd, tolmd,population_size,
         mutation, design_criteria,
-        system, models, optmethod
+        system, models, optmethod,
+        ftol=_get_ftol(des_opt.get('itr')), xtol=_get_xtol(des_opt.get('itr'))
     )
 
     x_final = getattr(result, 'X', getattr(result, 'x', None))
@@ -1230,7 +1238,7 @@ def _optimiser_md(
     active_solvers, theta_parameters,
     eps, maxmd, tolmd, population_size,
     mutation, design_criteria,
-    system, models, optmethod
+    system, models, optmethod, ftol=None, xtol=None
 ):
     r"""
     Construct and solve the MBDoE-MD optimisation problem.
@@ -1444,18 +1452,27 @@ def _optimiser_md(
     start_ps = _initial_sample_u(n_var, 20)
     start_de = _initial_sample_u(n_var, population_size)
 
+    ftol = _get_ftol(None) if ftol is None else float(ftol)
+    xtol = _get_xtol(None) if xtol is None else float(xtol)
+    stops = []
+
+    def _stop(method, n_max):
+        t = _termination(method, n_max, ftol, xtol)
+        stops.append((method, t))
+        return t
+
     _sim_memo_clear()
     try:
         if optmethod == 'PS':
             algorithm = PatternSearch(sampling=start_ps)
-            res_refine = pymoo_minimize(problem, algorithm, termination=('n_gen', maxmd), seed=None, verbose=True)
+            res_refine = pymoo_minimize(problem, algorithm, termination=_stop('PS', maxmd), seed=None, verbose=True)
 
         elif optmethod == 'DE':
             algorithm = DE(pop_size=population_size, sampling=start_de, variant='DE/rand/1/bin', CR=0.7)
             res_refine = pymoo_minimize(
                 problem,
                 algorithm,
-                termination=('n_gen', maxmd),
+                termination=_stop('DE', maxmd),
                 seed=None,
                 verbose=True,
                 save_history=True
@@ -1466,7 +1483,7 @@ def _optimiser_md(
             res_de = pymoo_minimize(
                 problem,
                 algorithm_de,
-                termination=('n_gen', maxmd/2),
+                termination=_stop('DE', max(int(maxmd) // 2, 1)),
                 seed=None,
                 verbose=True,
                 save_history=True
@@ -1475,7 +1492,7 @@ def _optimiser_md(
             res_refine = pymoo_minimize(
                 problem,
                 algorithm_refine,
-                termination=('n_gen', int(maxmd)),
+                termination=_stop('PS', int(maxmd)),
                 seed=None,
                 verbose=True,
                 x0=res_de.X
@@ -1485,6 +1502,9 @@ def _optimiser_md(
             raise ValueError(f"optmethod must be 'PS', 'DE' or 'DEPS' (aliases 'L', 'G', 'GL'), got {optmethod!r}")
     finally:
         _sim_memo_clear()
+        for method, t in stops:
+            if t.reason:
+                print(f'[MBDoE-MD] {method} stopped: {t.reason}')
 
     # the result is returned as the design vector x (not the search vector u)
     if getattr(res_refine, 'X', None) is not None:
