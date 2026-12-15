@@ -1,3 +1,3 @@
 """MIDDoE: Model Identification, Discrimination and Design of Experiments."""
 
-__version__ = "2.0.2"
+__version__ = "2.1.0"

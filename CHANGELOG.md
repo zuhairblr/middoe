@@ -4,7 +4,7 @@ The full, formatted changelog is in the documentation:
 https://middoe.readthedocs.io/en/latest/changelog.html
 
 
-## Unreleased
+## 2.1.0
 
 Experiment design: the optimisers stop once they have converged.
 

@@ -1,8 +1,8 @@
 Changelog
 =========
 
-Unreleased
-----------
+2.1.0
+-----
 
 Experiment design: the optimisers stop once they have converged.
 
