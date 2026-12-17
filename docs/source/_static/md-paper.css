@@ -120,3 +120,43 @@ kbd, .kbd { font-family: var(--pst-font-family-monospace); border-radius: 6px; b
 /* the library's front page: the title in the display serif, its accent in italic, like middoe.org's hero */
 .md-land .md-land-title { font-family: var(--sa-display) !important; font-weight: 500 !important; letter-spacing: -.01em; line-height: 1.08; }
 .md-land .md-land-title .md-shine { font-style: italic; font-weight: 500; }
+
+/* one language for "here" and "this one": the vibrant underline, never a hollow
+   outline or a filled pill. The highlight that follows the pointer is an underline too. */
+.md-glide-top, .md-glide-side, .md-glide-toc { background: none !important; box-shadow: none !important; }
+.md-glide-top::after, .md-glide-side::after { content: ""; position: absolute; height: 2.5px; border-radius: 2px; background: var(--sa-spec);
+  box-shadow: 0 2px 10px -2px rgba(252, 108, 108, .5); }
+.md-glide-top::after { left: .55rem; right: .55rem; bottom: 2px; }
+.md-glide-side::after { left: 10px; width: 42px; bottom: 1px; }
+.bd-header .navbar-nav > li > a.nav-link, .bd-header .navbar-nav > li.current > a.nav-link { background: none !important; box-shadow: none !important; border: 0 !important; }
+.bd-header .navbar-nav > li > a.nav-link:hover { color: var(--pst-color-text-base) !important; }
+.bd-header .navbar-nav > li.current > a.nav-link { color: var(--pst-color-text-base) !important; font-weight: 650; }
+/* the left column: the current page is ink and underlined, nothing filled */
+.bd-sidebar-primary nav.bd-links li > a:hover { background: none; }
+.bd-sidebar-primary nav.bd-links .current > a { background: none !important; box-shadow: none !important; }
+.bd-sidebar-primary nav.bd-links .current > a::before { left: 10px; right: auto; top: auto; bottom: 1px; width: 42px; height: 2.5px; border-radius: 2px; }
+.md-globalnav li > a:hover { color: var(--pst-color-text-base); padding-left: 0; }
+.md-globalnav a.md-here::before { left: 0; right: auto; top: auto; bottom: -1px; width: 42px; height: 2.5px; border-radius: 2px; background: var(--sa-spec); }
+/* buttons of the top bar: glyphs, no rings */
+.bd-header .md-classic-btn, .bd-header .search-button, .bd-header .theme-switch-button, .bd-header .pst-navbar-icon {
+  border-color: transparent !important; background: transparent !important; box-shadow: none !important; }
+.bd-header .md-classic-btn:hover { color: var(--pst-color-text-base) !important; text-decoration: underline; text-decoration-color: #fc6c6c;
+  text-decoration-thickness: 2px; text-underline-offset: 6px; }
+/* previous / next: the title underlines */
+.prev-next-area a:hover { background: none; box-shadow: none; }
+.prev-next-area a:hover p.prev-next-title { text-decoration: underline; text-decoration-color: #fc6c6c; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+/* the onboarding ribbon and tab sets: the current one underlined */
+.sd-tab-set > input:checked + label { border-color: transparent !important; background: none !important; color: var(--pst-color-text-base) !important; position: relative; }
+.sd-tab-set > input:checked + label::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2.5px; border-radius: 2px; background: var(--sa-spec); }
+/* the onboarding ribbon: italic serif numerals, no rings, no filled pill; the current step underlined */
+.md-ribbon { background: none !important; border: 0 !important; box-shadow: none !important; padding-left: 0; }
+.md-ribbon a { background: none !important; position: relative; }
+.md-ribbon a .md-num { border: 0 !important; background: none !important; box-shadow: none !important; width: auto; min-width: 0; height: auto;
+  font: italic 500 1.15em/1 var(--sa-display); color: var(--pst-color-text-muted) !important; margin-right: .1em; }
+.md-ribbon a.md-current { color: var(--pst-color-text-base); }
+.md-ribbon a.md-current .md-num { color: #9c0c0c !important; }
+html[data-theme="dark"] .md-ribbon a.md-current .md-num { color: #fc6c6c !important; }
+.md-ribbon a::after { content: ""; position: absolute; left: .4rem; right: .4rem; bottom: -2px; height: 2.5px; border-radius: 2px; background: var(--sa-spec);
+  transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
+.md-ribbon a:hover::after { transform: scaleX(.4); }
+.md-ribbon a.md-current::after { transform: scaleX(1); }
