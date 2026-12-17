@@ -39,6 +39,10 @@ html[data-theme="dark"] .mb-panel { color: #ece8e1; background: linear-gradient(
 .mb-panel-code .mb-panel-bg { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 50%), linear-gradient(180deg, transparent 0%, #000 30%, #000 70%, transparent 100%);
   -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, transparent 0%, #000 50%), linear-gradient(180deg, transparent 0%, #000 30%, #000 70%, transparent 100%);
   mask-composite: intersect; opacity: .8; }
+/* "Code" has no box: only the falling code behind it, fading out on every side */
+.mb-panel-code, html[data-theme="dark"] .mb-panel-code { background: none; border-radius: 0; }
+.mb-panel-code .mb-panel-bg { -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 35%, #000 75%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 30%, #000 70%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 35%, #000 75%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 30%, #000 70%, transparent 100%); }
 .mb-waves { position: absolute; inset: 0; width: 100%; height: 100%; }
 .mb-waves path { stroke-width: 1; }
 .mb-s0 { stop-color: #243c6c; } .mb-s1 { stop-color: #9c0c0c; } .mb-s2 { stop-color: #fc6c6c; }

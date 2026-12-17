@@ -187,3 +187,11 @@ html[data-theme="dark"] .md-ribbon a.md-current .md-num { color: #fc6c6c !import
   .bd-article .table-wrapper, .bd-article .pst-scrollable-table-container { overflow-x: auto; }
   .bd-article table:has(tr > :nth-child(3)) { min-width: 540px; }
 }
+
+/* small screens: the mark in the top bar shrinks so it never reaches the buttons beside it */
+@media (max-width: 480px) {
+  .bd-header .navbar-brand { min-width: 0; flex: 0 1 auto; overflow: hidden; }
+  .bd-header .mb-nav { --mb-h: 30px; }
+  .bd-header .navbar-header-items__start { min-width: 0; }
+}
+@media (max-width: 360px) { .bd-header .mb-nav { --mb-h: 26px; } .mb-hero { --mb-h: 50px; } }
