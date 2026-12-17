@@ -192,6 +192,8 @@
       if (kind === 'waves') waves(bg); else rain(bg, { size: mode === 'hero' ? 11 : 7, trail: mode === 'hero' ? 7 : 5, speed: .7, spread: .95 });
       const w = document.createElement('span');
       w.className = 'mb-word'; w.innerHTML = kind === 'waves' ? WAVES_WORD : CODE_WORD;
+      // the word keeps to the left of its box whatever size a browser gives the box (older iPhone Safari made it 300 px)
+      const ws = w.querySelector('svg'); if (ws) ws.setAttribute('preserveAspectRatio', 'xMinYMid meet');
       panel.appendChild(w);
       el.appendChild(panel);
     }

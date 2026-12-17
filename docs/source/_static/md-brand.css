@@ -10,7 +10,7 @@
   --lg-eyefill: #fffdfa; --lg-eyeline: #7a0606; display: inline-flex; align-items: center; flex: none; }
 html[data-theme="dark"] .mb-logo { --lg-mid: #f1ede6; --lg-doe: #9db4ea; --lg-bar: #ff6b6b; --lg-o0: #8fb0f0; --lg-o1: #e0444a;
   --lg-o2: #ffb0a0; --lg-eyefill: #0b0f18; --lg-eyeline: #fc6c6c; }
-.mb-logo-art { display: block; height: var(--mb-h); aspect-ratio: 1016 / 671; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mb-logo-art { display: block; height: var(--mb-h); width: calc(var(--mb-h) * 1016 / 671); aspect-ratio: 1016 / 671; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .mb-logo-svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .mb-lg-orbit { fill: none; }
 .mb-lg-almond { fill: var(--lg-eyefill); stroke: var(--lg-eyeline); }
@@ -48,8 +48,12 @@ html[data-theme="dark"] .mb-panel { color: #ece8e1; background: linear-gradient(
 .mb-s0 { stop-color: #243c6c; } .mb-s1 { stop-color: #9c0c0c; } .mb-s2 { stop-color: #fc6c6c; }
 html[data-theme="dark"] .mb-s0 { stop-color: #9db4ea; } html[data-theme="dark"] .mb-s1 { stop-color: #ff7a7a; } html[data-theme="dark"] .mb-s2 { stop-color: #ffb0a0; }
 .mb-rain-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.mb-word { position: relative; display: block; height: 100%; }
-.mb-word svg { display: block; height: 100%; width: auto; fill: currentColor; }
+.mb-word { position: relative; display: block; height: 100%; width: 100%; }
+.mb-word svg { display: block; height: 100%; width: 100%; fill: currentColor; }
+/* every size spelled out: Safari (iPhone) gives an SVG with a percentage height and no width its default 300 px,
+   which pushed the word to the right edge of the screen */
+.mb-panel-waves { width: calc(var(--mb-h) * .6 * 1476 / 406); }
+.mb-panel-code { width: calc(var(--mb-h) * .6 * 1228 / 406); }
 .mb-word .md-ti { fill: #fc6c6c; }
 .mb-word .md-ti-halo { fill: #fc6c6c; fill-opacity: .2; transform-box: fill-box; transform-origin: center; animation: mb-ti 3.4s ease-in-out infinite; }
 @keyframes mb-ti { 50% { transform: scale(1.35); fill-opacity: .07; } }
