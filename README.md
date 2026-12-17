@@ -102,7 +102,7 @@ Applied to pharmaceutical, biological, mineral and chemical processes.
 - Contact the development team:
     - **Zuhair Tabrizi** — [zuhairtabrizi@gmail.com](mailto:zuhairtabrizi@gmail.com)
     - **Dr. Elena Barbera** — [elena.barbera@unipd.it](mailto:elena.barbera@unipd.it)
-    - **Dr. Wilson Ricardo Leal Da Silva** — [wilson.dasilva@flsmidth.com](mailto:wilson.dasilva@flsmidth.com)
+    - **Dr. Wilson Ricardo Leal Da Silva**
     - **Prof. Fabrizio Bezzo** — [fabrizio.bezzo@unipd.it](mailto:fabrizio.bezzo@unipd.it)
 
 ## 👨‍💻 Contributing
@@ -165,9 +165,7 @@ In J.F.M. Van Impe et al. (Eds.), *Systems and Control Transactions*, 4, 1282-12
 
 This work is part of the **CO2Valorize** project, funded by the European Union’s Horizon Europe research and innovation programme under the **Marie Skłodowska-Curie Grant Agreement No. 101073547**.
 
-**MIDDoE** is a collaborative effort between:
-- 🏫 The **[Computer-Aided Process Engineering (CAPE) Laboratory](https://research.dii.unipd.it/capelab/)** at the University of Padova, Italy
-- 🏢 The **[Green Innovation team at FLSmidth Cement](https://www.flsmidth-cement.com/events/green-cement-and-concrete-innovation)**, Denmark
+**MIDDoE** is developed at the **[Computer-Aided Process Engineering (CAPE) Laboratory](https://research.dii.unipd.it/capelab/)** of the University of Padova, Italy.
 
 MIDDoE also integrates with gPROMS, a commercial process and model simulator developed by **[Siemens Industry Software Limited](https://www.siemens.com/global/en/products/automation/industry-software/gproms-digital-process-design-and-operations.html)**, UK.
 
